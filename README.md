@@ -136,6 +136,8 @@ fiai mcp                           # the same tools over MCP, on stdio
 
 ### Playground
 
+Try it in your browser at **[fyfixcom.github.io/fiai](https://fyfixcom.github.io/fiai/)**, or generate a local copy:
+
 ```sh
 fiai playground --out playground.html
 ```

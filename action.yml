@@ -1,0 +1,35 @@
+name: 'fiai'
+description: 'Scan UI, copy, accessibility, and code for AI slop and rule violations.'
+branding:
+  icon: 'shield'
+  color: 'gray-dark'
+
+inputs:
+  path:
+    description: 'Path to scan (default: .)'
+    required: false
+    default: '.'
+  severity:
+    description: 'Minimum severity to report (error, warning, info)'
+    required: false
+    default: 'warning'
+  base:
+    description: 'Git ref to compare against (only report new findings)'
+    required: false
+    default: ''
+  format:
+    description: 'Output format (text, json, sarif, markdown, github)'
+    required: false
+    default: 'github'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run fiai scan
+      shell: bash
+      run: |
+        ARGS=("${{ inputs.path }}" --severity "${{ inputs.severity }}" --format "${{ inputs.format }}")
+        if [ -n "${{ inputs.base }}" ]; then
+          ARGS+=(--base "${{ inputs.base }}")
+        fi
+        npx --yes @fyfix/fiai scan "${ARGS[@]}"
