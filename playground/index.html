@@ -1929,13 +1929,21 @@ const responsiveChecks = [
     run(ctx) {
       if (ctx.lang === 'css') {
         eachLine(ctx, (line, i) => {
-          matchAll(/(?:min-)?height\s*:\s*100vh\b/g, line.code, (m) =>
+          matchAll(/(?:min-)?height\s*:\s*100vh\b/g, line.code, (m) => {
+            const idx = m[0].indexOf('100vh')
             ctx.add({
               message: '100vh is taller than the visible area in mobile browsers. Use 100dvh, or min-height with svh.',
               line: i,
               col: m.index,
-            }),
-          )
+              fix: {
+                line: i,
+                start: m.index + idx,
+                end: m.index + idx + 5,
+                replacement: '100dvh',
+                description: 'Replace 100vh with 100dvh',
+              },
+            })
+          })
         })
       }
       for (const cv of ctx.classValues) {
