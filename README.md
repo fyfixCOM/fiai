@@ -1,6 +1,17 @@
+<div align="center">
+
 # fiai
 
-Rules and a scanner that keep AI coding agents from shipping generic UI, copy, and code.
+**Rules and a scanner that keep AI coding agents from shipping generic UI, copy, and code.**
+
+[![CI](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml/badge.svg)](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D20.12-brightgreen.svg)](package.json)
+[![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](package.json)
+
+[Install](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [The scanner](#the-scanner) · [Agents](#agents) · [Docs](docs/README.md) · [Issues](https://github.com/fyfixCOM/fiai/issues)
+
+</div>
 
 An agent asked for a landing page will give you the same page every time: a blue-to-purple gradient, glass on every surface, three identical cards, `Get Started`, a row of invented logos, and a number with no source. fiai is a filter that catches that, and a standard that says what to do instead.
 
@@ -11,12 +22,21 @@ An agent asked for a landing page will give you the same page every time: a blue
 
 fiai is a filter, not a style guide. It prescribes no colours, fonts, or layouts. It rejects technique without a reason, and it rejects results that are clean but lifeless.
 
+## Install
+
+fiai needs Node 20.12 or newer and has no runtime dependencies. It is not on npm yet, so run it from this repository:
+
+```sh
+npx github:fyfixCOM/fiai <command>           # one-off: nothing stays installed
+npm install --save-dev github:fyfixCOM/fiai  # or keep it in the project, then use npx fiai
+```
+
 ## Quick start
 
 ```sh
-npx fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
-npx fiai install   # copy the skills into your agent's folder
-npx fiai scan      # check the project before you hand work over
+npx github:fyfixCOM/fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
+npx github:fyfixCOM/fiai install   # copy the skills into your agent's folder
+npx github:fyfixCOM/fiai scan      # check the project before you hand work over
 ```
 
 `init` writes a starter direction file. Fill it in: it is where your product's point of view comes from. `install` detects the agents in the project and writes a short pointer into the instruction file each one already reads.
@@ -200,7 +220,9 @@ npm run check     # build --check, tests, and a scan of the project itself
 
 The rules, the skills, and the generated docs come from `src/rules/` and `src/skills/playbooks/`. Edit those, then run the build. `fiai build --check` fails when the generated files are out of date.
 
-Node 20.12 or newer. No runtime dependencies.
+## Contributing
+
+Issues and pull requests are welcome. Run `npm run check` before you open one.
 
 ## License
 
