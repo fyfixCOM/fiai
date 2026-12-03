@@ -9,8 +9,9 @@ npx fiai install                 # every agent it detects in this project
 npx fiai install --agent claude  # one agent
 npx fiai install --agent all     # every agent in the table
 npx fiai install --global        # the user folder, for every project
-npx fiai install --dir .agents/skills   # any folder you like
-npx fiai install --dry-run       # show what would happen
+npx @fyfix/fiai install --dir .agents/skills   # any folder you like
+npx @fyfix/fiai install --mcp       # write the MCP server entry to .mcp.json
+npx @fyfix/fiai install --dry-run   # show what would happen
 ```
 
 With no `--agent`, the installer looks for each agent's folder in the project. If it finds none, it uses `.agents/skills`, which several agents read.

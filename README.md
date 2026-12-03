@@ -37,6 +37,7 @@ npx @fyfix/fiai <command>    # or run one command with nothing installed
 ```sh
 npx @fyfix/fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
 npx @fyfix/fiai install   # copy the skills into your agent's folder
+npx @fyfix/fiai install --mcp  # also register the MCP server in .mcp.json
 npx @fyfix/fiai scan      # check the project before you hand work over
 ```
 
@@ -177,7 +178,7 @@ It reads HTML, Vue, Svelte, JSX and TSX, CSS and its preprocessors, JavaScript, 
 
 ## CI
 
-The scanner exits 1 when the gate fails, so a pipeline needs no wrapper. `--format github` annotates a pull request, SARIF output feeds code scanning, `--base origin/main` fails only on what is new, and `fiai hook` blocks a commit on errors. See [docs/ci.md](docs/ci.md).
+The scanner exits 1 when the gate fails, so a pipeline needs no wrapper. Use the composite action (`uses: fyfixCOM/fiai@main`), or run the CLI directly: `--format github` annotates a pull request, SARIF output feeds code scanning, `--base origin/main` fails only on what is new, and `fiai hook` blocks a commit on errors. See [docs/ci.md](docs/ci.md).
 
 ## Try it
 

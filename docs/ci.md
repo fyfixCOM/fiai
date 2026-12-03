@@ -13,10 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: fyfixCOM/fiai@main
+        with:
+          severity: error
+```
+
+Or run the CLI directly:
+
+```yaml
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npx --yes fiai scan --severity error
+      - run: npx --yes @fyfix/fiai scan --severity error
 ```
 
 `--severity error` reports only errors, which is what the gate fails on by default. To fail on warnings as well, set `gate.failOn` to `warning` in the config. To see them without failing the build, run the scan again with `--format markdown` and no `--severity`.
