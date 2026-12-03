@@ -4,6 +4,7 @@
 
 **Rules and a scanner that keep AI coding agents from shipping generic UI, copy, and code.**
 
+[![npm](https://img.shields.io/npm/v/fiai.svg)](https://www.npmjs.com/package/fiai)
 [![CI](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml/badge.svg)](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20.12-brightgreen.svg)](package.json)
@@ -24,19 +25,19 @@ fiai is a filter, not a style guide. It prescribes no colours, fonts, or layouts
 
 ## Install
 
-fiai needs Node 20.12 or newer and has no runtime dependencies. It is not on npm yet, so run it from this repository:
+fiai needs Node 20.12 or newer and has no runtime dependencies.
 
 ```sh
-npx github:fyfixCOM/fiai <command>           # one-off: nothing stays installed
-npm install --save-dev github:fyfixCOM/fiai  # or keep it in the project, then use npx fiai
+npm install -g fiai   # the CLI, on your PATH as `fiai`
+npx fiai <command>    # or run one command with nothing installed
 ```
 
 ## Quick start
 
 ```sh
-npx github:fyfixCOM/fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
-npx github:fyfixCOM/fiai install   # copy the skills into your agent's folder
-npx github:fyfixCOM/fiai scan      # check the project before you hand work over
+npx fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
+npx fiai install   # copy the skills into your agent's folder
+npx fiai scan      # check the project before you hand work over
 ```
 
 `init` writes a starter direction file. Fill it in: it is where your product's point of view comes from. `install` detects the agents in the project and writes a short pointer into the instruction file each one already reads.
@@ -219,6 +220,10 @@ npm run check     # build --check, tests, and a scan of the project itself
 ```
 
 The rules, the skills, and the generated docs come from `src/rules/` and `src/skills/playbooks/`. Edit those, then run the build. `fiai build --check` fails when the generated files are out of date.
+
+## Releases
+
+The version in `package.json` is the release. Bump it and push to `main`: the publish workflow runs the checks and publishes that version to npm when it is not there yet.
 
 ## Contributing
 
