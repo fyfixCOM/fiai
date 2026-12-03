@@ -47,6 +47,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          node -e '
+            const fs = require("fs");
+            const v = process.env.VERSION;
+            const text = fs.readFileSync("CHANGELOG.md", "utf8");
+            const re = new RegExp(`## ${v.replace(/\\./g, "\\\\.")}[^\\n]*\\n([\\s\\S]*?)(?=\\n## |$)`);
+            const m = text.match(re);
+            const body = (m ? m[1].trim() : `Release v${v}`) + `\n\nFull changelog: [CHANGELOG.md](https://github.com/fyfixCOM/fiai/blob/main/CHANGELOG.md)`;
+            fs.writeFileSync("/tmp/release-notes.md", body);
+          '
           gh release create "v$VERSION" \
             --title "v$VERSION" \
-            --generate-notes
+            --notes-file /tmp/release-notes.md

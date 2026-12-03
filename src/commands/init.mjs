@@ -1,5 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import readline from 'node:readline/promises'
+import { stdin, stdout } from 'node:process'
 import { PROFILES } from '../core/config.mjs'
 import { EMPTY_LEDGER } from '../core/evidence.mjs'
 import { out } from '../term.mjs'
@@ -30,7 +32,26 @@ Fill this in before visual work. The scanner reads the front matter; the agent r
 
 export async function run({ flags, cwd }) {
   const root = path.resolve(cwd, flags.root || '.')
-  const profile = flags.profile || 'product'
+  let profile = flags.profile || 'product'
+  let directionText = STARTER_DIRECTION
+
+  if (flags.interactive) {
+    const rl = readline.createInterface({ input: stdin, output: stdout })
+    try {
+      const name = (await rl.question('Product name: ')).trim() || '[product name]'
+      const voice = (await rl.question('Voice (e.g. plain, warm, technical): ')).trim() || 'plain'
+      const audience = (await rl.question('Audience: ')).trim() || '[who reads this]'
+      const chosen = (await rl.question(`Profile (${Object.keys(PROFILES).join('/')}) [${profile}]: `)).trim()
+      if (chosen) profile = chosen
+      directionText = STARTER_DIRECTION
+        .replace('[product name]', name)
+        .replace('[how the product talks: plain, warm, technical]', voice)
+        .replace('[who reads this]', audience)
+    } finally {
+      rl.close()
+    }
+  }
+
   if (!PROFILES[profile]) {
     throw new Error(`Unknown profile "${profile}". Use one of: ${Object.keys(PROFILES).join(', ')}.`)
   }
@@ -53,7 +74,7 @@ export async function run({ flags, cwd }) {
     gate: { failOn: 'error' },
   }
   write('fiai.config.json', JSON.stringify(config, null, 2) + '\n')
-  write('fiai.direction.md', STARTER_DIRECTION)
+  write('fiai.direction.md', directionText)
   write('fiai.evidence.json', JSON.stringify(EMPTY_LEDGER, null, 2) + '\n')
   for (const rel of written) out(`created ${rel}\n`)
   for (const rel of kept) out(`kept    ${rel} (already exists; use --force to overwrite)\n`)

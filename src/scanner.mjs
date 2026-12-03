@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { CHECKS } from './checks/index.mjs'
 import { buildLexicon } from './lexicon/index.mjs'
 import { loadBaseline, fingerprint } from './core/baseline.mjs'
@@ -116,9 +118,10 @@ async function scanTree({ root, paths = [], changed = false, staged = false, use
   const lexicon = buildLexicon(config)
   const project = collectProject(files, sources, config, direction)
 
-  const active = CHECKS.map((check) => ({ check, severity: resolveSeverity(check, config) })).filter(
-    (a) => a.severity !== 'off',
-  )
+  const customChecks = await loadCustomChecks(root)
+  const active = [...CHECKS, ...customChecks]
+    .map((check) => ({ check, severity: resolveSeverity(check, config) }))
+    .filter((a) => a.severity !== 'off')
   const cache = useCache ? loadCache(root) : null
   const context = cache ? contextKey({ config, ledger, direction }) : null
   const fresh = {}
@@ -283,4 +286,23 @@ export function scanSource({
     check.run(ctx)
   }
   return ctx.findings.sort(sortFindings)
+}
+
+async function loadCustomChecks(root) {
+  const dir = path.join(root, '.fiai', 'checks')
+  if (!fs.existsSync(dir)) return []
+  const entries = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort()
+  const loaded = []
+  for (const file of entries) {
+    try {
+      const mod = await import(pathToFileURL(path.join(dir, file)).href)
+      const list = Array.isArray(mod.checks) ? mod.checks : mod.default ? [mod.default] : []
+      for (const c of list) {
+        if (c && typeof c.id === 'string' && typeof c.run === 'function') loaded.push(c)
+      }
+    } catch {
+      // ignore invalid custom check module
+    }
+  }
+  return loaded
 }

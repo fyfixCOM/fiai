@@ -4,6 +4,33 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.3.0 - 2026-12-03
+
+### Added
+
+- `fiai init --interactive`: terminal wizard to fill in `fiai.direction.md` (product name, voice, audience, and profile).
+- Custom local checks: `fiai scan` automatically loads `.fiai/checks/*.mjs` from the project root.
+- Lightweight VS Code / Cursor extension in `editors/vscode/`.
+
+## 1.2.1 - 2026-12-03
+
+### Added
+
+- Auto-fix for `resp/100vh`: `fiai fix` replaces `100vh` with `100dvh` in CSS.
+
+### Changed
+
+- Updated `README.md`, `docs/ci.md`, and `docs/agents.md` with `fiai install --mcp`, the live Playground link, and the composite GitHub Action.
+
+## 1.2.0 - 2026-12-03
+
+### Added
+
+- `fiai install --mcp`: writes or merges the `@fyfix/fiai` MCP server entry into `.mcp.json` (with `--dry-run` support).
+- Composite GitHub Action (`action.yml`) for `uses: fyfixCOM/fiai@main`.
+- GitHub Pages workflow (`.github/workflows/pages.yml`) deploying the live Playground to `https://fyfixcom.github.io/fiai/`.
+- Automatic GitHub Release creation in `.github/workflows/publish.yml`.
+
 ## 1.1.0 - 2026-12-03
 
 ### Added
