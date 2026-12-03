@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/fyfixCOM/fiai/main/schema/fiai.config.schema.json",
+  "title": "fiai configuration",
+  "description": "Settings for the fiai scanner. Put this in fiai.config.json, or export the same object from fiai.config.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL of this schema, for editor completion."
+    },
+    "profile": {
+      "enum": ["product", "docs", "library"],
+      "default": "product",
+      "description": "Which groups of checks run. product: all groups. docs: copy, code, proof. library: code, proof."
+    },
+    "direction": {
+      "type": "string",
+      "default": "fiai.direction.md",
+      "description": "Path to the direction file, relative to the project root."
+    },
+    "evidence": {
+      "type": "string",
+      "default": "fiai.evidence.json",
+      "description": "Path to the evidence ledger, relative to the project root."
+    },
+    "include": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": ["**/*"],
+      "description": "Glob patterns of files to scan. Patterns use forward slashes."
+    },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Glob patterns of files to skip. This replaces the built-in list, so copy the defaults you want to keep."
+    },
+    "maxFileBytes": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 524288,
+      "description": "Files larger than this are skipped."
+    },
+    "severities": {
+      "type": "object",
+      "description": "Override the severity of a check. Use \"off\" to switch it off.",
+      "propertyNames": { "pattern": "^[a-z0-9]+/[a-z0-9-]+$" },
+      "additionalProperties": {
+        "enum": ["off", "info", "warning", "error"]
+      },
+      "default": {}
+    },
+    "disable": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9]+/[a-z0-9-]+$" },
+      "default": [],
+      "description": "Checks to switch off. Same effect as severities with \"off\"."
+    },
+    "lexicon": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extra": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Extra words or phrases to treat as empty adjectives."
+        },
+        "allow": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Words that are never flagged, whatever the lists say."
+        },
+        "capsAllow": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "All-caps words that are names or acronyms, such as a product code."
+        },
+        "packs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Paths to word packs, relative to the config file. A pack is a JSON file with any of the keys strong, soft, cta, vague, chatbot, claims, names, and caps."
+        }
+      },
+      "default": { "extra": [], "allow": [], "capsAllow": [], "packs": [] }
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Extra colours that belong to the brand, as hex, rgb(), or hsl()."
+        }
+      },
+      "default": { "allow": [] }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "enum": ["info", "warning", "error"],
+          "default": "error",
+          "description": "The lowest severity that makes the scan fail."
+        },
+        "maxWarnings": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "default": null,
+          "description": "Fail when there are more warnings than this. Null turns the limit off."
+        }
+      },
+      "default": { "failOn": "error", "maxWarnings": null }
+    },
+    "baseline": {
+      "type": "string",
+      "default": ".fiai/baseline.json",
+      "description": "Path to the baseline file written by \"fiai baseline\"."
+    },
+    "cache": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reuse the findings of files that have not changed. The cache lives in .fiai/cache/. \"fiai scan --cache\" turns it on for one run, and \"fiai cache --clear\" removes it."
+    }
+  }
+}

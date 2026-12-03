@@ -1,0 +1,48 @@
+{
+  "name": "fiai",
+  "version": "1.1.0",
+  "description": "fiai: rules and a scanner that keep AI coding agents from shipping generic UI, copy, and code.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "fiai": "bin/fiai.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fyfixCOM/fiai.git"
+  },
+  "homepage": "https://github.com/fyfixCOM/fiai#readme",
+  "bugs": "https://github.com/fyfixCOM/fiai/issues",
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "dist",
+    "schema",
+    "examples",
+    "playground",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node bin/fiai.mjs build",
+    "test": "node --test",
+    "scan": "node bin/fiai.mjs scan bin src docs README.md",
+    "check": "node bin/fiai.mjs build --check && node --test && node bin/fiai.mjs scan bin src docs README.md"
+  },
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "skills",
+    "design-quality",
+    "copywriting",
+    "accessibility",
+    "linter",
+    "mcp",
+    "fiai"
+  ]
+}

@@ -1,0 +1,85 @@
+:root {
+  --ink: #111827;
+  --muted: #9ca3af;
+  --surface: #ffffff;
+}
+
+body {
+  font-family: Inter, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+  margin: 0;
+}
+
+.hero {
+  height: 100vh;
+  width: 1200px;
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  box-shadow: 0 0 60px rgba(99, 102, 241, 0.6);
+  text-shadow: 0 0 24px rgba(168, 85, 247, 0.8);
+}
+
+.hero h1 {
+  font-size: 48px;
+  color: #9ca3af;
+}
+
+.hero p {
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.glass {
+  backdrop-filter: blur(16px);
+  border-radius: 9999px;
+}
+
+.card {
+  backdrop-filter: blur(12px);
+  border-radius: 9999px;
+  box-shadow: 0 0 40px rgba(139, 92, 246, 0.5);
+  padding: 24px;
+}
+
+.badge {
+  border-radius: 9999px;
+  backdrop-filter: blur(8px);
+  animation: pulse 2s infinite;
+}
+
+.btn {
+  border-radius: 9999px;
+  height: 36px;
+  outline: none;
+}
+
+.btn-primary {
+  box-shadow: 0 0 30px rgba(59, 130, 246, 0.7);
+}
+
+.icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.field {
+  font-size: 12px;
+}
+
+.grid-bg {
+  background-image: linear-gradient(to right, #eee 1px, transparent 1px), linear-gradient(to bottom, #eee 1px, transparent 1px);
+}
+
+.stat strong {
+  color: #cbd5e1;
+}
+
+.footer .col:hover .menu {
+  display: block;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}

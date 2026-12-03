@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fiai playground</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #ffffff;
+    --raised: #f5f6f7;
+    --ink: #16181d;
+    --muted: #5c6370;
+    --line: #d9dce1;
+    --accent: #0b6e6e;
+    --error: #b42318;
+    --error-bg: #fef3f2;
+    --warning: #93370d;
+    --warning-bg: #fffaeb;
+    --info: #175cd3;
+    --info-bg: #eff8ff;
+    --good: #067647;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #14161a;
+      --raised: #1c1f24;
+      --ink: #eceef1;
+      --muted: #a3a9b3;
+      --line: #333840;
+      --accent: #5fd0c5;
+      --error: #fda29b;
+      --error-bg: #2c1512;
+      --warning: #fec84b;
+      --warning-bg: #2b2108;
+      --info: #84caff;
+      --info-bg: #0f2233;
+      --good: #6ce9a6;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .top {
+    padding: 20px 24px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .top h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  .top h1 span { color: var(--muted); font-weight: 400; }
+  .top p { margin: 4px 0 12px; color: var(--muted); max-width: 70ch; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    min-height: calc(100vh - 110px);
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+  }
+  .pane { display: flex; flex-direction: column; min-width: 0; padding: 16px 24px 24px; }
+  .pane + .pane { border-left: 1px solid var(--line); }
+  @media (max-width: 860px) {
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .toolbar h2 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .toolbar label { color: var(--muted); }
+  select, button, summary { font: inherit; color: inherit; }
+  select, button {
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 10px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, li:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  #scan { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .samples button { font-size: 13px; padding: 3px 9px; }
+  textarea {
+    width: 100%;
+    font: 13px/1.55 var(--mono);
+    background: var(--raised);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    resize: vertical;
+    tab-size: 2;
+  }
+  #source { flex: 1 1 auto; min-height: 320px; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); }
+  details label { display: block; margin: 10px 0 4px; color: var(--muted); }
+  details textarea { min-height: 96px; }
+  #summary { margin: 0; font-weight: 600; }
+  #summary.good { color: var(--good); }
+  #summary.warn { color: var(--warning); }
+  #summary.bad { color: var(--error); }
+  #findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .finding {
+    border: 1px solid var(--line);
+    border-left-width: 4px;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .finding.error { border-left-color: var(--error); }
+  .finding.warning { border-left-color: var(--warning); }
+  .finding.info { border-left-color: var(--info); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+  .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
+  .sev.error { color: var(--error); background: var(--error-bg); }
+  .sev.warning { color: var(--warning); background: var(--warning-bg); }
+  .sev.info { color: var(--info); background: var(--info-bg); }
+  .check { font: 13px var(--mono); }
+  .rule, .pos { color: var(--muted); font-size: 13px; }
+  .pos { margin-left: auto; font-family: var(--mono); }
+  .message { margin: 6px 0 0; }
+  .excerpt { margin: 6px 0 0; padding: 6px 8px; background: var(--raised); border-radius: 6px; font: 12px/1.5 var(--mono); overflow-x: auto; white-space: pre; }
+  .hint, .fixable { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>fiai <span>playground</span></h1>
+  <p>Paste an interface, a stylesheet, or some copy. The scanner runs in this page, so nothing is uploaded. Version __FIAI_VERSION__.</p>
+</header>
+<main>
+  <section class="pane" aria-labelledby="source-title">
+    <div class="toolbar">
+      <h2 id="source-title">Source</h2>
+      <label for="file">File type</label>
+      <select id="file"></select>
+      <button type="button" id="scan">Scan</button>
+    </div>
+    <div class="samples" id="samples" role="group" aria-label="Samples"></div>
+    <textarea id="source" spellcheck="false" aria-label="Source to scan"></textarea>
+    <details>
+      <summary>Evidence ledger and direction (optional)</summary>
+      <label for="ledger">Evidence ledger, as JSON</label>
+      <textarea id="ledger" spellcheck="false" placeholder='{"version":1,"facts":[{"claim":"10,000 customers","source":"dashboard"}]}'></textarea>
+      <label for="direction">Direction front matter</label>
+      <textarea id="direction" spellcheck="false" placeholder="name: Northwind Freight&#10;palette:&#10;  surface: &quot;#ffffff&quot;&#10;type:&#10;  text: Inter"></textarea>
+    </details>
+  </section>
+  <section class="pane" aria-labelledby="findings-title">
+    <div class="toolbar">
+      <h2 id="findings-title">Findings</h2>
+      <p id="summary" role="status" aria-live="polite"></p>
+    </div>
+    <ol id="findings"></ol>
+  </section>
+</main>
+<script>
+/*__FIAI_BUNDLE__*/
+</script>
+<script>
+(() => {
+  const api = globalThis.FiaiPlayground
+  const byId = (id) => document.getElementById(id)
+  const source = byId('source')
+  const file = byId('file')
+  const ledger = byId('ledger')
+  const direction = byId('direction')
+  const list = byId('findings')
+  const summary = byId('summary')
+
+  for (const name of api.fileTypes) {
+    const option = document.createElement('option')
+    option.value = name
+    option.textContent = name
+    file.append(option)
+  }
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  function selectLine(n) {
+    const lines = source.value.split('\n')
+    let start = 0
+    for (let i = 0; i < n - 1 && i < lines.length; i++) start += lines[i].length + 1
+    const end = start + (lines[n - 1] ? lines[n - 1].length : 0)
+    source.focus()
+    source.setSelectionRange(start, end)
+  }
+
+  function render(result) {
+    const { error, warning, info } = result.counts
+    summary.className = error ? 'bad' : warning ? 'warn' : 'good'
+    summary.textContent = result.findings.length
+      ? `${error} error(s), ${warning} warning(s), ${info} info`
+      : 'No findings'
+    const items = result.findings.map((f) => {
+      const item = el('li', `finding ${f.severity}`)
+      const head = el('div', 'head')
+      head.append(
+        el('span', `sev ${f.severity}`, f.severity),
+        el('code', 'check', f.check),
+        el('span', 'rule', f.rule),
+        el('span', 'pos', `${f.line}:${f.col}`),
+      )
+      item.append(head, el('p', 'message', f.message))
+      if (f.excerpt) item.append(el('pre', 'excerpt', `${f.line} | ${f.excerpt}`))
+      if (f.hint) item.append(el('p', 'hint', `hint: ${f.hint}`))
+      if (f.fix) item.append(el('p', 'fixable', 'fixable with "fiai fix"'))
+      item.tabIndex = 0
+      item.setAttribute('role', 'button')
+      item.setAttribute('aria-label', `Go to line ${f.line}`)
+      const go = () => selectLine(f.line)
+      item.addEventListener('click', go)
+      item.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          go()
+        }
+      })
+      return item
+    })
+    if (items.length === 0) items.push(el('li', 'empty', 'Nothing to report. Try one of the samples.'))
+    list.replaceChildren(...items)
+  }
+
+  function run() {
+    try {
+      const raw = ledger.value.trim()
+      const parsed = raw ? JSON.parse(raw) : null
+      const text = direction.value.trim()
+      const wrapped = text && !text.startsWith('---') ? `---\n${text}\n---\n` : direction.value
+      render(api.scanText(source.value, file.value, { ledger: parsed, direction: wrapped }))
+    } catch (error) {
+      summary.className = 'bad'
+      summary.textContent = error.message
+      list.replaceChildren()
+    }
+  }
+
+  function load(sample) {
+    file.value = sample.file
+    source.value = sample.source
+    run()
+  }
+
+  for (const sample of api.samples) {
+    const button = el('button', '', sample.name)
+    button.type = 'button'
+    button.addEventListener('click', () => load(sample))
+    byId('samples').append(button)
+  }
+
+  let timer = null
+  const schedule = () => {
+    clearTimeout(timer)
+    timer = setTimeout(run, 200)
+  }
+  for (const input of [source, ledger, direction]) input.addEventListener('input', schedule)
+  file.addEventListener('change', run)
+  byId('scan').addEventListener('click', run)
+  source.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') run()
+  })
+
+  load(api.samples[0])
+})();
+</script>
+</body>
+</html>

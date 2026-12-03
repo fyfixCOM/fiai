@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/fyfixCOM/fiai/main/schema/fiai.evidence.schema.json",
+  "title": "fiai evidence ledger",
+  "description": "Every number, claim, and testimonial that may appear in copy, each with a source. The scanner flags anything that is not listed here.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL of this schema, for editor completion."
+    },
+    "version": {
+      "const": 1
+    },
+    "facts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/fact" },
+      "default": [],
+      "description": "Numbers presented as fact."
+    },
+    "claims": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/claim" },
+      "default": [],
+      "description": "Certifications, rankings, and trust claims."
+    },
+    "testimonials": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/testimonial" },
+      "default": [],
+      "description": "Quotes from real people, with permission."
+    }
+  },
+  "$defs": {
+    "match": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The exact strings that may appear in copy. A string between slashes, such as \"/\\\\d+ orders/\", is a regular expression. A number is matched by its digits, so 12,400 and 12.400 are the same."
+    },
+    "fact": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "A short name for the fact." },
+        "claim": { "type": "string", "description": "The fact in words. Used as the match when \"match\" is absent." },
+        "match": { "$ref": "#/$defs/match" },
+        "source": { "type": "string", "minLength": 1, "description": "Where the fact comes from: a file, a dashboard, a page you opened." },
+        "checked": { "type": "string", "format": "date", "description": "The date the source was last confirmed." }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "A short name for the claim." },
+        "text": { "type": "string", "description": "The claim as it may appear. Used as the match when \"match\" is absent." },
+        "match": { "$ref": "#/$defs/match" },
+        "source": { "type": "string", "minLength": 1, "description": "Where the claim comes from." },
+        "checked": { "type": "string", "format": "date", "description": "The date the source was last confirmed." }
+      }
+    },
+    "testimonial": {
+      "type": "object",
+      "required": ["name", "quote", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The person's real name." },
+        "role": { "type": "string", "description": "Their role and organisation." },
+        "quote": { "type": "string", "minLength": 1, "description": "Their words, as they said them." },
+        "source": { "type": "string", "minLength": 1, "description": "Where the quote came from and how permission was recorded." },
+        "checked": { "type": "string", "format": "date", "description": "The date the quote was last confirmed." }
+      }
+    }
+  }
+}

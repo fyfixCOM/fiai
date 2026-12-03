@@ -1,0 +1,57 @@
+{
+  "$schema": "./schema/fiai.config.schema.json",
+  "profile": "product",
+  "direction": "fiai.direction.md",
+  "evidence": "fiai.evidence.json",
+  "include": [
+    "**/*"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/.git/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/out/**",
+    "**/coverage/**",
+    "**/.next/**",
+    "**/.nuxt/**",
+    "**/.svelte-kit/**",
+    "**/.turbo/**",
+    "**/.cache/**",
+    "**/vendor/**",
+    "**/target/**",
+    "**/__pycache__/**",
+    "**/.venv/**",
+    "**/venv/**",
+    "**/*.min.*",
+    "**/*.map",
+    "**/package-lock.json",
+    "**/pnpm-lock.yaml",
+    "**/yarn.lock",
+    "**/.fiai/**",
+    "test/**",
+    "src/rules/**",
+    "src/skills/playbooks/**",
+    "src/playground/**",
+    "skills/**",
+    "dist/**",
+    "examples/**",
+    "playground/**"
+  ],
+  "maxFileBytes": 524288,
+  "severities": {},
+  "disable": [],
+  "lexicon": {
+    "extra": [],
+    "allow": [],
+    "capsAllow": []
+  },
+  "palette": {
+    "allow": []
+  },
+  "gate": {
+    "failOn": "error",
+    "maxWarnings": null
+  },
+  "baseline": ".fiai/baseline.json"
+}

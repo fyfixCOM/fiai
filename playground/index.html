@@ -1,0 +1,5256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fiai playground</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --surface: #ffffff;
+    --raised: #f5f6f7;
+    --ink: #16181d;
+    --muted: #5c6370;
+    --line: #d9dce1;
+    --accent: #0b6e6e;
+    --error: #b42318;
+    --error-bg: #fef3f2;
+    --warning: #93370d;
+    --warning-bg: #fffaeb;
+    --info: #175cd3;
+    --info-bg: #eff8ff;
+    --good: #067647;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #14161a;
+      --raised: #1c1f24;
+      --ink: #eceef1;
+      --muted: #a3a9b3;
+      --line: #333840;
+      --accent: #5fd0c5;
+      --error: #fda29b;
+      --error-bg: #2c1512;
+      --warning: #fec84b;
+      --warning-bg: #2b2108;
+      --info: #84caff;
+      --info-bg: #0f2233;
+      --good: #6ce9a6;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .top {
+    padding: 20px 24px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .top h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  .top h1 span { color: var(--muted); font-weight: 400; }
+  .top p { margin: 4px 0 12px; color: var(--muted); max-width: 70ch; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    min-height: calc(100vh - 110px);
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+  }
+  .pane { display: flex; flex-direction: column; min-width: 0; padding: 16px 24px 24px; }
+  .pane + .pane { border-left: 1px solid var(--line); }
+  @media (max-width: 860px) {
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .toolbar h2 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .toolbar label { color: var(--muted); }
+  select, button, summary { font: inherit; color: inherit; }
+  select, button {
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 10px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, li:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  #scan { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .samples button { font-size: 13px; padding: 3px 9px; }
+  textarea {
+    width: 100%;
+    font: 13px/1.55 var(--mono);
+    background: var(--raised);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    resize: vertical;
+    tab-size: 2;
+  }
+  #source { flex: 1 1 auto; min-height: 320px; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); }
+  details label { display: block; margin: 10px 0 4px; color: var(--muted); }
+  details textarea { min-height: 96px; }
+  #summary { margin: 0; font-weight: 600; }
+  #summary.good { color: var(--good); }
+  #summary.warn { color: var(--warning); }
+  #summary.bad { color: var(--error); }
+  #findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .finding {
+    border: 1px solid var(--line);
+    border-left-width: 4px;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .finding.error { border-left-color: var(--error); }
+  .finding.warning { border-left-color: var(--warning); }
+  .finding.info { border-left-color: var(--info); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+  .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
+  .sev.error { color: var(--error); background: var(--error-bg); }
+  .sev.warning { color: var(--warning); background: var(--warning-bg); }
+  .sev.info { color: var(--info); background: var(--info-bg); }
+  .check { font: 13px var(--mono); }
+  .rule, .pos { color: var(--muted); font-size: 13px; }
+  .pos { margin-left: auto; font-family: var(--mono); }
+  .message { margin: 6px 0 0; }
+  .excerpt { margin: 6px 0 0; padding: 6px 8px; background: var(--raised); border-radius: 6px; font: 12px/1.5 var(--mono); overflow-x: auto; white-space: pre; }
+  .hint, .fixable { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>fiai <span>playground</span></h1>
+  <p>Paste an interface, a stylesheet, or some copy. The scanner runs in this page, so nothing is uploaded. Version 1.1.0.</p>
+</header>
+<main>
+  <section class="pane" aria-labelledby="source-title">
+    <div class="toolbar">
+      <h2 id="source-title">Source</h2>
+      <label for="file">File type</label>
+      <select id="file"></select>
+      <button type="button" id="scan">Scan</button>
+    </div>
+    <div class="samples" id="samples" role="group" aria-label="Samples"></div>
+    <textarea id="source" spellcheck="false" aria-label="Source to scan"></textarea>
+    <details>
+      <summary>Evidence ledger and direction (optional)</summary>
+      <label for="ledger">Evidence ledger, as JSON</label>
+      <textarea id="ledger" spellcheck="false" placeholder='{"version":1,"facts":[{"claim":"10,000 customers","source":"dashboard"}]}'></textarea>
+      <label for="direction">Direction front matter</label>
+      <textarea id="direction" spellcheck="false" placeholder="name: Northwind Freight&#10;palette:&#10;  surface: &quot;#ffffff&quot;&#10;type:&#10;  text: Inter"></textarea>
+    </details>
+  </section>
+  <section class="pane" aria-labelledby="findings-title">
+    <div class="toolbar">
+      <h2 id="findings-title">Findings</h2>
+      <p id="summary" role="status" aria-live="polite"></p>
+    </div>
+    <ol id="findings"></ol>
+  </section>
+</main>
+<script>
+(function () {
+'use strict';
+const __modules = {};
+const __cache = {};
+function __def(id, factory) { __modules[id] = factory; }
+function __req(id) {
+  if (id in __cache) return __cache[id];
+  const factory = __modules[id];
+  if (!factory) throw new Error('Module not found: ' + id);
+  const exports = {};
+  __cache[id] = exports;
+  factory(__req, exports);
+  return exports;
+}
+__def("src/core/text.mjs", function (__req, __exp) {
+// Text helpers shared by the lexicon and the checks.
+
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const EMOJI_RE = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D]+/gu
+
+// A word-boundary alternation that also works for non-ASCII letters, so that
+// "best solution" matches inside a sentence and "seamless" does not match
+// inside "seamlessly".
+function phraseRe(phrases, flags = 'giu') {
+  const list = [...new Set(phrases.filter(Boolean))]
+  if (list.length === 0) return /(?!)/g
+  const alts = list.sort((a, b) => b.length - a.length).map(escapeRe).join('|')
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts})(?![\\p{L}\\p{N}])`, flags)
+}
+
+function matchAll(re, text, fn) {
+  // Without the global flag exec always returns the first match, so call it
+  // once instead of looping on it.
+  if (!re.global) {
+    const m = re.exec(text)
+    if (m) fn(m)
+    return
+  }
+  re.lastIndex = 0
+  let m
+  let guard = 0
+  while ((m = re.exec(text))) {
+    fn(m)
+    if (m[0] === '') re.lastIndex++
+    if (++guard > 20000) break
+  }
+}
+
+function trimExcerpt(s, max = 160) {
+  const t = s.trim()
+  return t.length > max ? t.slice(0, max - 1) + '…' : t
+}
+
+Object.assign(__exp, { escapeRe, EMOJI_RE, phraseRe, matchAll, trimExcerpt });
+});
+__def("src/checks/util.mjs", function (__req, __exp) {
+const { EMOJI_RE, escapeRe, matchAll, phraseRe, trimExcerpt } = __req("src/core/text.mjs");
+function eachLine(ctx, fn) {
+  ctx.lines.forEach((line, i) => fn(line, i))
+}
+
+function eachSegment(ctx, kinds, fn) {
+  ctx.lines.forEach((line, i) => {
+    for (const seg of line.segments) if (kinds.includes(seg.kind)) fn(seg, line, i)
+  })
+}
+
+const TEST_PATH = /(^|\/)(test|tests|__tests__|spec|fixtures)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/
+
+// Paths where printing to the console is the job, not a leftover.
+const TOOL_PATH = /(^|\/)(bin|cli|scripts|examples?|demos?|tools)(\/|$)/
+
+// Visible copy: text nodes, copy attributes, and strings that read like a
+// phrase. A string in source code is usually a value (a method, a path, a
+// class list), so a one-word string is not treated as copy.
+function isCopySegment(seg) {
+  if (seg.kind === 'text') return true
+  if (seg.kind !== 'string' || seg.class) return false
+  if (seg.attr) return true
+  return /\s/.test(seg.text.replace(/^['"`]|['"`]$/g, '').trim())
+}
+
+function eachCopy(ctx, fn) {
+  ctx.lines.forEach((line, i) => {
+    for (const seg of line.segments) if (isCopySegment(seg)) fn(seg, line, i)
+  })
+}
+
+Object.assign(__exp, { eachLine, eachSegment, TEST_PATH, TOOL_PATH, isCopySegment, eachCopy, EMOJI_RE, escapeRe, matchAll, phraseRe, trimExcerpt });
+});
+__def("src/checks/copy.mjs", function (__req, __exp) {
+const { EMOJI_RE, eachLine, eachSegment, matchAll, eachCopy } = __req("src/checks/util.mjs");
+const COPY_LANGS = ['markdown', 'markup', 'clike', 'text']
+
+// The text of a heading and where it starts, for Markdown and for markup.
+function headingText(line) {
+  const md = /^\s{0,3}#{1,6}\s+/.exec(line.text)
+  if (md) return { text: line.text.slice(md[0].length), start: md[0].length }
+  const h = /<h[1-6]\b[^>]*>/i.exec(line.plain)
+  if (!h) return null
+  const start = h.index + h[0].length
+  const end = line.plain.indexOf('<', start)
+  const text = line.plain.slice(start, end === -1 ? line.plain.length : end)
+  return text.trim() ? { text, start } : null
+}
+
+const copyChecks = [
+  {
+    id: 'copy/em-dash',
+    rule: 'S-09',
+    group: 'copy',
+    severity: 'error',
+    langs: COPY_LANGS,
+    summary: 'Em dash used as sentence punctuation in copy.',
+    fixable: true,
+    advice: 'Replace the dash with a comma, a colon, a period, or parentheses. "fiai fix" does it for you.',
+    run(ctx) {
+      eachCopy(ctx, (seg, line, i) => {
+        let idx = seg.text.indexOf('\u2014')
+        while (idx !== -1) {
+          const at = seg.start + idx
+          let s = at
+          let e = at + 1
+          while (s > 0 && line.text[s - 1] === ' ') s--
+          while (e < line.text.length && line.text[e] === ' ') e++
+          ctx.add({
+            message: 'Em dash in copy. Use a comma, colon, period, semicolon, or parentheses.',
+            line: i,
+            col: at,
+            endCol: at + 1,
+            fix: { line: i, start: s, end: e, replacement: ', ' },
+          })
+          idx = seg.text.indexOf('\u2014', idx + 1)
+        }
+      })
+    },
+  },
+  {
+    id: 'copy/emoji-heading',
+    rule: 'S-09',
+    group: 'copy',
+    severity: 'warning',
+    langs: COPY_LANGS,
+    summary: 'Emoji in a heading.',
+    fixable: true,
+    advice: 'Delete the emoji. The heading has to carry the meaning on its own.',
+    run(ctx) {
+      eachLine(ctx, (line, i) => {
+        const h = headingText(line)
+        if (!h) return
+        matchAll(EMOJI_RE, h.text, (m) => {
+          const at = h.start + m.index
+          let s = at
+          let e = at + m[0].length
+          while (s > h.start && line.text[s - 1] === ' ') s--
+          while (e < line.text.length && line.text[e] === ' ') e++
+          ctx.add({
+            message: 'Emoji in a heading. The heading should carry the meaning on its own.',
+            line: i,
+            col: at,
+            endCol: at + m[0].length,
+            fix: { line: i, start: s, end: e, replacement: '' },
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/shouty-caps',
+    rule: 'S-09',
+    group: 'copy',
+    severity: 'warning',
+    langs: COPY_LANGS,
+    summary: 'All-caps word used for emphasis.',
+    advice: 'Write the word in sentence case. If it needs emphasis, put the emphasis in the sentence.',
+    run(ctx) {
+      const allow = ctx.lexicon.capsAllow
+      const re = /(?<![\p{L}\p{N}])[A-Z][A-Z0-9]{3,}(?![\p{L}\p{N}])/gu
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          if (allow.has(m[0])) return
+          ctx.add({
+            message: `"${m[0]}" is in capitals. Write it in sentence case, or add it to lexicon.capsAllow if it is a name or an acronym.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/buzzword',
+    rule: 'S-08',
+    group: 'copy',
+    severity: 'warning',
+    langs: COPY_LANGS,
+    summary: 'Empty adjective or phrase that could describe any product.',
+    advice: 'Name what the product does. "Invoicing for small shops" is specific; an empty adjective is not.',
+    run(ctx) {
+      const { strongRe, softRe } = ctx.lexicon
+      const scan = (re, soft) => {
+        eachCopy(ctx, (seg, line, i) => {
+          matchAll(re, seg.text, (m) => {
+            ctx.add({
+              severity: soft && ctx.severity !== 'error' ? 'info' : ctx.severity,
+              message: `"${m[0]}" could describe any product. Say what the thing actually does.`,
+              line: i,
+              col: seg.start + m.index,
+              endCol: seg.start + m.index + m[0].length,
+            })
+          })
+        })
+      }
+      scan(strongRe, false)
+      scan(softRe, true)
+    },
+  },
+  {
+    id: 'copy/generic-cta',
+    rule: 'S-08',
+    group: 'copy',
+    severity: 'warning',
+    langs: COPY_LANGS,
+    summary: 'Call to action that does not say what happens.',
+    advice: 'Say what happens: "Create your first invoice" instead of a label that fits any product.',
+    run(ctx) {
+      const re = ctx.lexicon.ctaRe
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          ctx.add({
+            message: `"${m[0]}" does not say what happens. Name the action: what the user gets, opens, or creates.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/lorem',
+    rule: 'F-09',
+    group: 'copy',
+    severity: 'error',
+    langs: COPY_LANGS,
+    summary: 'Filler text left in copy.',
+    advice: 'Replace the filler with the real text, or remove the block until the text exists.',
+    run(ctx) {
+      const re = /\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|\bconsectetur\s+adipiscing\b/gi
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          ctx.add({
+            message: 'Filler text in copy. Write the real text, or a placeholder that says what is needed.',
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/placeholder',
+    rule: 'S-07',
+    group: 'copy',
+    severity: 'info',
+    langs: COPY_LANGS,
+    summary: 'Placeholder marker in copy. It must appear in the handover.',
+    advice: 'Replace the marker with real content, or list it under Open questions in the verdict.',
+    run(ctx) {
+      const re = /\[(?:PLACEHOLDER|REAL DATA|LOGO|NAME|NUMBER|PHOTO|DATA|IMAGE|HEADLINE|DESCRIPTION|TESTIMONIAL)[^\]]*\]|\bTBD\b/g
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          ctx.add({
+            message: `Placeholder "${m[0]}" in copy. That is fine while drafting; list it in the handover as an open question.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/sample-name',
+    rule: 'F-09',
+    group: 'copy',
+    severity: 'warning',
+    langs: COPY_LANGS,
+    summary: 'Sample name or company in copy.',
+    advice: 'Use a real name from the evidence, or a neutral description such as "a customer".',
+    run(ctx) {
+      const re = ctx.lexicon.nameRe
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          ctx.add({
+            message: `"${m[0]}" is a sample name. Use a real one, or a placeholder that says a name is needed.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/chatbot-voice',
+    rule: 'S-08',
+    group: 'copy',
+    severity: 'warning',
+    langs: ['markdown', 'text'],
+    summary: 'Phrase that reads as a chat assistant rather than a document.',
+    advice: 'Delete the opener. Start with the content.',
+    run(ctx) {
+      const re = ctx.lexicon.chatbotRe
+      eachSegment(ctx, ['text'], (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          ctx.add({
+            message: `"${m[0]}" reads as a chat assistant. Write the sentence a person would write.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'copy/vague-quantifier',
+    rule: 'S-08',
+    group: 'copy',
+    severity: 'info',
+    langs: COPY_LANGS,
+    summary: 'Vague quantifier where a real one would be more useful.',
+    advice: 'Give the real number, or drop the claim.',
+    run(ctx) {
+      const re = ctx.lexicon.vagueRe
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          ctx.add({
+            message: `"${m[0]}" is vague. Name the things, or give a real count.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+          })
+        })
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { copyChecks });
+});
+__def("src/core/color.mjs", function (__req, __exp) {
+// Color parsing and WCAG contrast math. Everything here works on opaque or
+// alpha colors in the sRGB space, which is what CSS and Tailwind use.
+
+const NAMED = {
+  white: '#ffffff',
+  black: '#000000',
+  red: '#ff0000',
+  green: '#008000',
+  blue: '#0000ff',
+  yellow: '#ffff00',
+  orange: '#ffa500',
+  purple: '#800080',
+  violet: '#ee82ee',
+  indigo: '#4b0082',
+  pink: '#ffc0cb',
+  fuchsia: '#ff00ff',
+  magenta: '#ff00ff',
+  cyan: '#00ffff',
+  aqua: '#00ffff',
+  lime: '#00ff00',
+  teal: '#008080',
+  navy: '#000080',
+  maroon: '#800000',
+  olive: '#808000',
+  silver: '#c0c0c0',
+  gray: '#808080',
+  grey: '#808080',
+  lightgray: '#d3d3d3',
+  lightgrey: '#d3d3d3',
+  darkgray: '#a9a9a9',
+  darkgrey: '#a9a9a9',
+  dimgray: '#696969',
+  dimgrey: '#696969',
+  slategray: '#708090',
+  slategrey: '#708090',
+  whitesmoke: '#f5f5f5',
+  gainsboro: '#dcdcdc',
+  ghostwhite: '#f8f8ff',
+  aliceblue: '#f0f8ff',
+  azure: '#f0ffff',
+  ivory: '#fffff0',
+  beige: '#f5f5dc',
+  linen: '#faf0e6',
+  snow: '#fffafa',
+  seashell: '#fff5ee',
+  floralwhite: '#fffaf0',
+  mintcream: '#f5fffa',
+  honeydew: '#f0fff0',
+  lavender: '#e6e6fa',
+  lightyellow: '#ffffe0',
+  lightblue: '#add8e6',
+  skyblue: '#87ceeb',
+  deepskyblue: '#00bfff',
+  dodgerblue: '#1e90ff',
+  royalblue: '#4169e1',
+  steelblue: '#4682b4',
+  darkblue: '#00008b',
+  midnightblue: '#191970',
+  lightgreen: '#90ee90',
+  darkgreen: '#006400',
+  forestgreen: '#228b22',
+  seagreen: '#2e8b57',
+  limegreen: '#32cd32',
+  gold: '#ffd700',
+  goldenrod: '#daa520',
+  khaki: '#f0e68c',
+  wheat: '#f5deb3',
+  tan: '#d2b48c',
+  brown: '#a52a2a',
+  chocolate: '#d2691e',
+  coral: '#ff7f50',
+  tomato: '#ff6347',
+  salmon: '#fa8072',
+  crimson: '#dc143c',
+  darkred: '#8b0000',
+  firebrick: '#b22222',
+  plum: '#dda0dd',
+  orchid: '#da70d6',
+  thistle: '#d8bfd8',
+  turquoise: '#40e0d0',
+  rebeccapurple: '#663399',
+}
+
+function parseColor(input) {
+  if (!input) return null
+  let s = String(input).trim().toLowerCase()
+  if (s === 'transparent') return { r: 0, g: 0, b: 0, a: 0 }
+  if (NAMED[s]) s = NAMED[s]
+  if (s[0] === '#') return parseHex(s)
+  let m = /^rgba?\(([^)]*)\)$/.exec(s)
+  if (m) return parseRgb(m[1])
+  m = /^hsla?\(([^)]*)\)$/.exec(s)
+  if (m) return parseHsl(m[1])
+  return null
+}
+
+function parseHex(s) {
+  const m = /^#([0-9a-f]{3,8})$/.exec(s)
+  if (!m) return null
+  let h = m[1]
+  if (h.length === 3 || h.length === 4) h = h.split('').map((c) => c + c).join('')
+  if (h.length !== 6 && h.length !== 8) return null
+  return {
+    r: parseInt(h.slice(0, 2), 16),
+    g: parseInt(h.slice(2, 4), 16),
+    b: parseInt(h.slice(4, 6), 16),
+    a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
+  }
+}
+
+function splitArgs(s) {
+  const [main, alpha] = s.split('/')
+  const parts = main.trim().split(/[\s,]+/).filter(Boolean)
+  if (alpha !== undefined) parts.push(alpha.trim())
+  return parts
+}
+
+function channel(v) {
+  if (v === undefined) return NaN
+  return v.endsWith('%') ? (parseFloat(v) / 100) * 255 : parseFloat(v)
+}
+
+function alphaOf(v) {
+  if (v === undefined) return 1
+  const a = v.endsWith('%') ? parseFloat(v) / 100 : parseFloat(v)
+  return Number.isNaN(a) ? 1 : Math.max(0, Math.min(1, a))
+}
+
+function parseRgb(args) {
+  const p = splitArgs(args)
+  if (p.length < 3) return null
+  const r = channel(p[0])
+  const g = channel(p[1])
+  const b = channel(p[2])
+  if ([r, g, b].some((v) => Number.isNaN(v))) return null
+  return { r: clamp(r), g: clamp(g), b: clamp(b), a: alphaOf(p[3]) }
+}
+
+function parseHsl(args) {
+  const p = splitArgs(args)
+  if (p.length < 3) return null
+  let h = parseFloat(p[0])
+  if (p[0].endsWith('turn')) h *= 360
+  else if (p[0].endsWith('rad')) h = (h * 180) / Math.PI
+  const s = parseFloat(p[1]) / 100
+  const l = parseFloat(p[2]) / 100
+  if ([h, s, l].some((v) => Number.isNaN(v))) return null
+  const rgb = hslToRgb(((h % 360) + 360) % 360, clamp01(s), clamp01(l))
+  return { ...rgb, a: alphaOf(p[3]) }
+}
+
+function clamp(v) {
+  return Math.max(0, Math.min(255, Math.round(v)))
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v))
+}
+
+function hslToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = l - c / 2
+  let r = 0
+  let g = 0
+  let b = 0
+  if (h < 60) [r, g, b] = [c, x, 0]
+  else if (h < 120) [r, g, b] = [x, c, 0]
+  else if (h < 180) [r, g, b] = [0, c, x]
+  else if (h < 240) [r, g, b] = [0, x, c]
+  else if (h < 300) [r, g, b] = [x, 0, c]
+  else [r, g, b] = [c, 0, x]
+  return { r: clamp((r + m) * 255), g: clamp((g + m) * 255), b: clamp((b + m) * 255) }
+}
+
+function rgbToHsl({ r, g, b }) {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const l = (max + min) / 2
+  const d = max - min
+  if (d === 0) return { h: 0, s: 0, l }
+  const s = d / (1 - Math.abs(2 * l - 1))
+  let h
+  if (max === rn) h = 60 * (((gn - bn) / d) % 6)
+  else if (max === gn) h = 60 * ((bn - rn) / d + 2)
+  else h = 60 * ((rn - gn) / d + 4)
+  return { h: (h + 360) % 360, s, l }
+}
+
+function luminanceChannel(v) {
+  const c = v / 255
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+}
+
+function luminance(c) {
+  return 0.2126 * luminanceChannel(c.r) + 0.7152 * luminanceChannel(c.g) + 0.0722 * luminanceChannel(c.b)
+}
+
+function contrastRatio(a, b) {
+  const la = luminance(a)
+  const lb = luminance(b)
+  const hi = Math.max(la, lb)
+  const lo = Math.min(la, lb)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// Paint fg over bg, both in sRGB, as a browser would with a plain alpha.
+function composite(fg, bg) {
+  const a = fg.a ?? 1
+  if (a >= 1) return { r: fg.r, g: fg.g, b: fg.b, a: 1 }
+  return {
+    r: clamp(fg.r * a + bg.r * (1 - a)),
+    g: clamp(fg.g * a + bg.g * (1 - a)),
+    b: clamp(fg.b * a + bg.b * (1 - a)),
+    a: 1,
+  }
+}
+
+function toHex(c) {
+  const h = (v) => clamp(v).toString(16).padStart(2, '0')
+  return `#${h(c.r)}${h(c.g)}${h(c.b)}`
+}
+
+// A colour is neutral when its channels are close enough that it reads as
+// grey. The tolerance covers the tinted greys of the common palettes, such
+// as Tailwind gray-400 (#9ca3af), and stops short of slate.
+function isNeutral(c) {
+  return Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) <= 24
+}
+
+// The families that make up the default look, by hue.
+function familyOf(c) {
+  if (isNeutral(c)) return 'neutral'
+  const { h, s } = rgbToHsl(c)
+  if (s < 0.22) return 'neutral'
+  if (h >= 180 && h < 200) return 'cyan'
+  if (h >= 200 && h < 250) return 'blue'
+  if (h >= 250 && h < 265) return 'indigo'
+  if (h >= 265 && h < 280) return 'violet'
+  if (h >= 280 && h < 300) return 'purple'
+  if (h >= 300 && h < 345) return 'pink'
+  return 'other'
+}
+
+Object.assign(__exp, { parseColor, hslToRgb, rgbToHsl, luminance, contrastRatio, composite, toHex, isNeutral, familyOf });
+});
+__def("src/checks/ui.mjs", function (__req, __exp) {
+const { eachLine, eachSegment, matchAll, eachCopy } = __req("src/checks/util.mjs");
+const { familyOf, isNeutral, parseColor, toHex } = __req("src/core/color.mjs");
+const UI_LANGS = ['css', 'markup', 'clike']
+
+const AI_FAMILIES = new Set(['cyan', 'blue', 'indigo', 'violet', 'purple', 'pink'])
+const COLOR_TOKEN =
+  /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\b(?:blue|indigo|violet|purple|fuchsia|pink|cyan|magenta)\b/gi
+const GRADIENT_TAIL = /(from|via|to)-(indigo|violet|purple|blue|fuchsia|pink|cyan)-(?:300|400|500|600|700)(?![\w-])/g
+
+function familiesIn(text) {
+  const out = new Set()
+  for (const m of text.matchAll(COLOR_TOKEN)) {
+    const c = parseColor(m[0])
+    if (c) out.add(familyOf(c))
+  }
+  return out
+}
+
+function isDefaultGradient(families) {
+  const ai = [...families].filter((f) => AI_FAMILIES.has(f))
+  const cool = ai.some((f) => f === 'blue' || f === 'indigo' || f === 'cyan')
+  const warm = ai.some((f) => f === 'violet' || f === 'purple' || f === 'pink')
+  return (cool && warm) || ai.length >= 3
+}
+
+function isGlow(value) {
+  const lengths = [...value.matchAll(/(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]))
+  if (!lengths.some((n) => n >= 16)) return false
+  for (const m of value.matchAll(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g)) {
+    const c = parseColor(m[0])
+    if (c && !isNeutral(c)) return true
+  }
+  return false
+}
+
+const DEFAULT_FONTS = new Set([
+  'inter',
+  'roboto',
+  'arial',
+  'helvetica',
+  'system-ui',
+  '-apple-system',
+  'segoe ui',
+  'sans-serif',
+  'open sans',
+  'lato',
+  'montserrat',
+  'poppins',
+])
+
+const uiChecks = [
+  {
+    id: 'ui/default-gradient',
+    rule: 'F-05',
+    group: 'ui',
+    severity: 'warning',
+    langs: UI_LANGS,
+    summary: 'Blue-to-purple gradient, the default look.',
+    advice: 'Take the colours from the direction file. If a gradient has a job, say what it separates.',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/(?:linear|radial|conic)-gradient\s*\(([^;]*)\)/gi, line.code, (m) => {
+            if (!isDefaultGradient(familiesIn(m[1]))) return
+            ctx.add({
+              message:
+                'Blue-to-purple gradient, the default look. Take the colors from the direction file, or keep it and record the reason.',
+              line: i,
+              col: m.index,
+            })
+          })
+        })
+      }
+      for (const cv of ctx.classValues) {
+        const hits = [...cv.text.matchAll(GRADIENT_TAIL)]
+        if (hits.length < 2) continue
+        const roles = new Set(hits.map((h) => h[1]))
+        const fams = new Set(hits.map((h) => h[2]))
+        if (!roles.has('from') || !(roles.has('to') || roles.has('via'))) continue
+        if (![...fams].some((f) => f === 'indigo' || f === 'violet' || f === 'purple' || f === 'fuchsia')) continue
+        ctx.add({
+          message:
+            'Blue-to-purple gradient classes, the default look. Take the colors from the direction file, or keep it and record the reason.',
+          line: cv.line,
+          col: cv.col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/glass-stack',
+    rule: 'F-05',
+    group: 'ui',
+    severity: 'warning',
+    langs: UI_LANGS,
+    summary: 'Backdrop blur on many surfaces in one file.',
+    advice: 'Keep blur on one surface at most, where it separates layers. Use a solid surface elsewhere.',
+    run(ctx) {
+      const hits = []
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/(?:-webkit-)?backdrop-filter\s*:/g, line.code, (m) => hits.push({ line: i, col: m.index }))
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])backdrop-blur(?![\w-])/g, cv.text, (m) => hits.push({ line: cv.line, col: cv.col + m.index }))
+      }
+      if (hits.length >= 3) {
+        ctx.add({
+          message: `Backdrop blur used ${hits.length} times in this file. When every surface is glass, nothing is in front.`,
+          line: hits[0].line,
+          col: hits[0].col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/glow-stack',
+    rule: 'F-05',
+    group: 'ui',
+    severity: 'warning',
+    langs: UI_LANGS,
+    summary: 'Coloured glow on many elements in one file.',
+    advice: 'Remove the glow, or keep it on the single element that should attract the eye.',
+    run(ctx) {
+      const hits = []
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/(?:box-shadow|text-shadow|filter)\s*:\s*([^;}]+)/g, line.code, (m) => {
+            if (isGlow(m[1])) hits.push({ line: i, col: m.index })
+          })
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])(?:shadow-\[[^\]]*\]|drop-shadow-\[[^\]]*\]|blur-(?:2xl|3xl))(?![\w-])/g, cv.text, (m) =>
+          hits.push({ line: cv.line, col: cv.col + m.index }),
+        )
+      }
+      if (hits.length >= 3) {
+        ctx.add({
+          message: `Coloured glow or decorative blur used ${hits.length} times in this file. Glow on everything emphasises nothing.`,
+          line: hits[0].line,
+          col: hits[0].col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/pill-radius',
+    rule: 'F-05',
+    group: 'ui',
+    severity: 'info',
+    langs: UI_LANGS,
+    summary: 'Full-radius corners on many elements in one file.',
+    advice: 'Use the radius from the direction file. Keep the full pill for tags and small controls.',
+    run(ctx) {
+      const hits = []
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/border-radius\s*:\s*(?:9999px|999px|50%|100vmax)\b/g, line.code, (m) =>
+            hits.push({ line: i, col: m.index }),
+          )
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])rounded-full(?![\w-])/g, cv.text, (m) => hits.push({ line: cv.line, col: cv.col + m.index }))
+      }
+      if (hits.length >= 6) {
+        ctx.add({
+          message: `Full-radius corners used ${hits.length} times in this file. Circles and avatars are fine; check the rest for a reason.`,
+          line: hits[0].line,
+          col: hits[0].col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/grid-bg',
+    rule: 'F-05',
+    group: 'ui',
+    severity: 'info',
+    langs: UI_LANGS,
+    summary: 'Grid or dot pattern used as a background.',
+    advice: 'Remove the pattern. A plain surface with good type reads better.',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/background(?:-image)?\s*:\s*([^;}]+)/g, line.code, (m) => {
+            const value = m[1]
+            const gradients = (value.match(/(?:linear|radial)-gradient\(/g) || []).length
+            const isGrid =
+              /repeating-linear-gradient/.test(value) ||
+              gradients >= 2 ||
+              (/radial-gradient\(circle/.test(value) && /\d+px\s+\d+px/.test(value))
+            if (!isGrid) return
+            ctx.add({
+              message: 'Grid or dot pattern in the background. Keep it only if it carries meaning, and record the reason.',
+              line: i,
+              col: m.index,
+            })
+          })
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])(?:bg-grid|grid-pattern|dot-grid|dot-pattern|bg-\[(?:linear|radial)-gradient)(?![\w-])/g, cv.text, (m) =>
+          ctx.add({
+            message: 'Grid or dot pattern in the background. Keep it only if it carries meaning, and record the reason.',
+            line: cv.line,
+            col: cv.col + m.index,
+          }),
+        )
+      }
+    },
+  },
+  {
+    id: 'ui/sparkle-icon',
+    rule: 'F-06',
+    group: 'ui',
+    severity: 'warning',
+    langs: UI_LANGS,
+    summary: 'Sparkle, wand, or robot used as an AI ornament.',
+    advice: 'Use an icon that means something in the product, or none.',
+    run(ctx) {
+      const icon = /<\s*(Sparkles?|Wand2|WandSparkles|MagicWand|Bot|BrainCircuit|BrainCog|Stars)\b/g
+      const markup =
+        /(?:fa-(?:wand-magic-sparkles|robot|magic|star)\b|data-icon=["'](?:sparkles?|robot|wand)["']|icon-(?:sparkle|robot|wand)\b)/g
+      const emoji = /✨|🪄|🤖|🌟|⭐|🎩/u
+      eachLine(ctx, (line, i) => {
+        matchAll(icon, line.markup, (m) =>
+          ctx.add({
+            message: `"${m[0].replace(/[<>\s]/g, '')}" is an AI ornament, not a feature. Use it only where it is the real affordance, and say why.`,
+            line: i,
+            col: m.index,
+          }),
+        )
+        matchAll(markup, line.markup, (m) =>
+          ctx.add({
+            message: 'Sparkle, wand, or robot icon used as an AI ornament. Use it only where it is the real affordance, and say why.',
+            line: i,
+            col: m.index,
+          }),
+        )
+      })
+      eachCopy(ctx, (seg, line, i) => {
+        const m = emoji.exec(seg.text)
+        if (!m) return
+        ctx.add({
+          message: 'Sparkle or robot emoji as decoration. Say what the thing does instead.',
+          line: i,
+          col: seg.start + m.index,
+        })
+      })
+    },
+  },
+  {
+    id: 'ui/fake-terminal',
+    rule: 'F-04',
+    group: 'ui',
+    severity: 'warning',
+    langs: UI_LANGS,
+    summary: 'Fake terminal or typed command presented as the product.',
+    advice: 'Show the real product. A terminal is not the interface.',
+    run(ctx) {
+      eachCopy(ctx, (seg, line, i) => {
+        const m = /(^|\s)\$\s+(npm|yarn|pnpm|npx|git|curl|docker|pip|brew)\b/.exec(seg.text)
+        if (!m) return
+        ctx.add({
+          message: 'A shell prompt in the copy. Show the real output of the real command, or the product itself.',
+          line: i,
+          col: seg.start + m.index + m[1].length,
+        })
+      })
+      const classes = ctx.classValues.map((c) => c.text).join(' ')
+      const hasShell = /\b(?:terminal|console|shell|cmd)\b/i.test(classes)
+      const hasTyping = /\b(?:typing|typewriter|caret|cursor-blink|animate-)/i.test(classes)
+      if (hasShell && hasTyping) {
+        const first = ctx.classValues[0]
+        ctx.add({
+          message: 'A terminal-style box with a typing animation. That is a prop, not the product. Show the real thing, or record the reason.',
+          line: first ? first.line : 0,
+          col: first ? first.col : 0,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/uniform-cards',
+    rule: 'S-03',
+    group: 'ui',
+    severity: 'info',
+    langs: ['markup', 'clike'],
+    summary: 'The same card class repeated many times in one file.',
+    advice: 'Vary the content and the weight: one lead item, the rest smaller.',
+    run(ctx) {
+      const counts = new Map()
+      for (const cv of ctx.classValues) {
+        const text = cv.text.trim().replace(/\s+/g, ' ')
+        if (text.split(' ').length < 3) continue
+        if (!/\b(?:card|tile|feature|item|plan|price|testimonial|stat|benefit|service|step)\b/i.test(text)) continue
+        const entry = counts.get(text) || { n: 0, line: cv.line, col: cv.col }
+        entry.n++
+        counts.set(text, entry)
+      }
+      for (const entry of counts.values()) {
+        if (entry.n < 6) continue
+        ctx.add({
+          message: `The same card class is used ${entry.n} times in this file. Repetition is not rhythm; vary the composition.`,
+          line: entry.line,
+          col: entry.col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/default-font',
+    rule: 'S-04',
+    group: 'ui',
+    severity: 'info',
+    langs: UI_LANGS,
+    summary: 'Default typeface without a recorded decision.',
+    advice: 'Choose a typeface in the direction file, or record why the default is the right one.',
+    run(ctx) {
+      const declared = ctx.direction.types
+      const seen = new Map()
+      const note = (name, line, col) => {
+        const key = name.toLowerCase()
+        if (!DEFAULT_FONTS.has(key) || declared.has(key) || seen.has(key)) return
+        seen.set(key, { line, col })
+      }
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/font-family\s*:\s*([^;}]+)/gi, line.code, (m) => {
+            const first = m[1].split(',')[0].trim().replace(/['"]/g, '')
+            if (first) note(first, i, m.index)
+          })
+        })
+      }
+      eachLine(ctx, (line, i) => {
+        matchAll(/fontFamily\s*:\s*['"`]([^'"`]+)['"`]/g, line.plain, (m) => {
+          const first = m[1].split(',')[0].trim()
+          if (first) note(first, i, m.index)
+        })
+      })
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])font-(sans|inter|roboto)(?![\w-])/g, cv.text, (m) =>
+          note(m[1] === 'sans' ? 'sans-serif' : m[1], cv.line, cv.col + m.index),
+        )
+      }
+      for (const [name, pos] of seen) {
+        ctx.add({
+          message: ctx.direction.exists
+            ? `Typeface "${name}" is not in the direction file. Record the choice there, or use the declared typeface.`
+            : `Typeface "${name}" is a default. Record the choice in the direction file so it is a decision.`,
+          line: pos.line,
+          col: pos.col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/palette-drift',
+    rule: 'S-05',
+    group: 'ui',
+    severity: 'info',
+    langs: UI_LANGS,
+    summary: 'Hard-coded color outside the palette in the direction file.',
+    advice: 'Use a palette colour, or add the colour to the direction file with its role.',
+    run(ctx) {
+      const allowed = ctx.project.palette
+      if (!ctx.project.hasPalette || !allowed || allowed.size === 0) return
+      const seen = new Map()
+      const consider = (token, line, col) => {
+        const c = parseColor(token)
+        if (!c) return
+        const hex = toHex(c)
+        if (allowed.has(hex) || seen.has(hex)) return
+        seen.set(hex, { line, col })
+      }
+      const scan = (text, line, offset) => {
+        matchAll(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g, text, (m) => consider(m[0], line, offset + m.index))
+      }
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          if (/url\(/.test(line.code)) return
+          scan(line.code, i, 0)
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/\[#([0-9a-fA-F]{3,8})\]/g, cv.text, (m) => consider(`#${m[1]}`, cv.line, cv.col + m.index))
+      }
+      eachSegment(ctx, ['attr'], (seg, line, i) => {
+        if (seg.attr === 'style') scan(seg.text, i, seg.start)
+      })
+      for (const [hex, pos] of [...seen].slice(0, 5)) {
+        ctx.add({
+          message: `${hex} is not in the palette. Use a palette token, add it to palette.allow, or record the reason.`,
+          line: pos.line,
+          col: pos.col,
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/infinite-animation',
+    rule: 'P-07',
+    group: 'ui',
+    severity: 'warning',
+    langs: UI_LANGS,
+    summary: 'Animation that loops forever.',
+    advice: 'Let the animation finish, or loop only while the user is waiting.',
+    run(ctx) {
+      let count = 0
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/animation(?:-name)?\s*:[^;}]*\binfinite\b/g, line.code, (m) => {
+            if (count++ < 3) ctx.add({ message: 'An animation that never ends. Make it finite, or tie it to a state.', line: i, col: m.index })
+          })
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])animate-(?:spin|ping|pulse|bounce)(?![\w-])/g, cv.text, (m) => {
+          if (count++ < 3) {
+            ctx.add({
+              message: 'A looping animation class. Use it for real loading or status, not as decoration.',
+              line: cv.line,
+              col: cv.col + m.index,
+            })
+          }
+        })
+      }
+    },
+  },
+  {
+    id: 'ui/dead-link',
+    rule: 'F-03',
+    group: 'ui',
+    severity: 'error',
+    langs: ['markup', 'clike'],
+    summary: 'Link with no destination.',
+    advice: 'Point the link at a real destination, or make it a button if it acts.',
+    run(ctx) {
+      const re = /<(?:a|Link)\b[^>]*?\b(?:href|to)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{?\s*['"`]([^'"`]*)['"`]\s*\}?)[^>]*>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const target = (m[1] ?? m[2] ?? m[3] ?? '').trim()
+          if (target !== '' && target !== '#' && !/^javascript:\s*(?:void\(0\)|;)?$/.test(target)) return
+          ctx.add({
+            message: 'A link that goes nowhere. Give it a real destination, or remove it.',
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'ui/noop-handler',
+    rule: 'F-03',
+    group: 'ui',
+    severity: 'error',
+    langs: ['markup', 'clike'],
+    summary: 'Event handler that does nothing.',
+    advice: 'Wire the handler to real behaviour, or remove the control.',
+    run(ctx) {
+      const re =
+        /\bon(?:Click|Submit|Change|Input|Press)\s*=\s*\{?\s*(?:\(\s*\w*\s*\)\s*=>\s*)?(?:console\.(?:log|debug|info)\s*\(|noop\b|undefined\b|null\b|\{\s*\})/g
+      const preventOnly = /\bon(?:Click|Submit)\s*=\s*\{\s*\(\s*\w*\s*\)\s*=>\s*\w+\.preventDefault\(\)\s*\}/g
+      eachLine(ctx, (line, i) => {
+        for (const pattern of [re, preventOnly]) {
+          matchAll(pattern, line.markup, (m) =>
+            ctx.add({
+              message: 'A handler that does nothing. Wire the real behaviour, or remove the control.',
+              line: i,
+              col: m.index,
+            }),
+          )
+        }
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { uiChecks });
+});
+__def("src/core/css.mjs", function (__req, __exp) {
+// A tolerant CSS block reader. It walks the code view of each line and
+// returns rule blocks with their declarations, which is what the contrast,
+// sizing, and palette checks need. It does not validate CSS.
+
+function parseCss(lines) {
+  const blocks = []
+  const stack = []
+  let buf = ''
+  let bufLine = 0
+  let bufCol = 0
+
+  const addDecl = (frame, text, lineIdx) => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    const idx = trimmed.indexOf(':')
+    if (idx === -1) return
+    const offset = text.length - text.trimStart().length
+    const col = (bufLine === lineIdx ? bufCol : 0) + offset
+    const prop = trimmed.slice(0, idx).trim()
+    const value = trimmed.slice(idx + 1).trim()
+    const valueOffset = text.indexOf(value, offset + idx)
+    frame.block.decls.push({
+      prop,
+      name: prop.startsWith('--') ? prop : prop.toLowerCase(),
+      value,
+      line: lineIdx + 1,
+      col: col + 1,
+      valueCol: (bufLine === lineIdx ? bufCol : 0) + valueOffset + 1,
+    })
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i].code
+    for (let j = 0; j < text.length; j++) {
+      const c = text[j]
+      if (c === '{') {
+        const selector = buf.trim()
+        const startLine = bufLine
+        buf = ''
+        if (/^@(?:media|supports|container|layer|scope)\b/i.test(selector)) {
+          stack.push({ type: 'media', selector })
+        } else if (selector.startsWith('@')) {
+          stack.push({ type: 'at', selector })
+        } else {
+          const block = {
+            selector,
+            decls: [],
+            line: startLine + 1,
+            media: stack.filter((f) => f.type === 'media').map((f) => f.selector),
+            atRule: false,
+          }
+          blocks.push(block)
+          stack.push({ type: 'rule', block })
+        }
+        continue
+      }
+      if (c === '}') {
+        const top = stack[stack.length - 1]
+        if (top && top.type === 'rule' && buf.trim()) addDecl(top, buf, i)
+        buf = ''
+        stack.pop()
+        continue
+      }
+      if (c === ';') {
+        const top = stack[stack.length - 1]
+        if (top && top.type === 'rule') addDecl(top, buf, i)
+        buf = ''
+        continue
+      }
+      if (buf === '') {
+        bufLine = i
+        bufCol = j
+      }
+      buf += c
+    }
+  }
+  return blocks
+}
+
+function declOf(block, name) {
+  let found = null
+  for (const d of block.decls) if (d.name === name) found = d
+  return found
+}
+
+Object.assign(__exp, { parseCss, declOf });
+});
+__def("src/core/tailwind.mjs", function (__req, __exp) {
+// The neutral part of the default Tailwind palette. It is enough to measure
+// the most common contrast failure in generated UI, grey text on a light or
+// dark surface, without shipping every color of every framework.
+
+const TAILWIND_NEUTRALS = {
+  white: '#ffffff',
+  black: '#000000',
+  slate: {
+    50: '#f8fafc',
+    100: '#f1f5f9',
+    200: '#e2e8f0',
+    300: '#cbd5e1',
+    400: '#94a3b8',
+    500: '#64748b',
+    600: '#475569',
+    700: '#334155',
+    800: '#1e293b',
+    900: '#0f172a',
+    950: '#020617',
+  },
+  gray: {
+    50: '#f9fafb',
+    100: '#f3f4f6',
+    200: '#e5e7eb',
+    300: '#d1d5db',
+    400: '#9ca3af',
+    500: '#6b7280',
+    600: '#4b5563',
+    700: '#374151',
+    800: '#1f2937',
+    900: '#111827',
+    950: '#030712',
+  },
+  zinc: {
+    50: '#fafafa',
+    100: '#f4f4f5',
+    200: '#e4e4e7',
+    300: '#d4d4d8',
+    400: '#a1a1aa',
+    500: '#71717a',
+    600: '#52525b',
+    700: '#3f3f46',
+    800: '#27272a',
+    900: '#18181b',
+    950: '#09090b',
+  },
+  neutral: {
+    50: '#fafafa',
+    100: '#f5f5f5',
+    200: '#e5e5e5',
+    300: '#d4d4d4',
+    400: '#a3a3a3',
+    500: '#737373',
+    600: '#525252',
+    700: '#404040',
+    800: '#262626',
+    900: '#171717',
+    950: '#0a0a0a',
+  },
+  stone: {
+    50: '#fafaf9',
+    100: '#f5f5f4',
+    200: '#e7e5e4',
+    300: '#d6d3d1',
+    400: '#a8a29e',
+    500: '#78716c',
+    600: '#57534e',
+    700: '#44403c',
+    800: '#292524',
+    900: '#1c1917',
+    950: '#0c0a09',
+  },
+}
+
+const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950']
+
+// Turns "gray-400" or "white" into a hex string, or null when the token is
+// not one of the neutral colors this module knows.
+function tailwindColor(token) {
+  if (token === 'white' || token === 'black') return TAILWIND_NEUTRALS[token]
+  const m = /^(slate|gray|zinc|neutral|stone)-(\d{2,3})$/.exec(token)
+  if (!m) return null
+  return TAILWIND_NEUTRALS[m[1]][m[2]] || null
+}
+
+
+Object.assign(__exp, { TAILWIND_NEUTRALS, tailwindColor, TAILWIND_SHADES: SHADES });
+});
+__def("src/checks/a11y.mjs", function (__req, __exp) {
+const { eachLine, matchAll } = __req("src/checks/util.mjs");
+const { composite, contrastRatio, parseColor, toHex } = __req("src/core/color.mjs");
+const { declOf } = __req("src/core/css.mjs");
+const { tailwindColor } = __req("src/core/tailwind.mjs");
+const { escapeRe } = __req("src/core/text.mjs");
+const MARKUP_LANGS = ['markup', 'clike']
+
+// How many <form> elements are open before a column on a line. A button
+// with no type submits the form it belongs to, so the mechanical fix is
+// only safe outside a form.
+function formDepth(ctx, lineIdx, col) {
+  const delta = (text) => (text.match(/<form\b/gi) || []).length - (text.match(/<\/form\s*>/gi) || []).length
+  let depth = 0
+  for (let i = 0; i < lineIdx; i++) depth += delta(ctx.lines[i].markup)
+  return depth + delta(ctx.lines[lineIdx].markup.slice(0, col))
+}
+
+function resolveColor(value, vars, depth = 0) {
+  if (depth > 5) return null
+  const v = value.trim()
+  const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)$/.exec(v)
+  if (m) {
+    const next = vars.get(m[1]) ?? m[2]
+    return next ? resolveColor(next, vars, depth + 1) : null
+  }
+  const cleaned = v.replace(/url\([^)]*\)/g, ' ')
+  if (/gradient/i.test(cleaned)) return null
+  const token = cleaned.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\b[a-zA-Z]+\b/)
+  return token ? parseColor(token[0]) : null
+}
+
+function isLargeText(block) {
+  const size = declOf(block, 'font-size')
+  const weight = declOf(block, 'font-weight')
+  let px = 0
+  if (size) {
+    const m = /^(\d+(?:\.\d+)?)(px|rem|em|pt)$/.exec(size.value.trim())
+    if (m) {
+      const n = Number(m[1])
+      px = m[2] === 'px' ? n : m[2] === 'pt' ? n * 1.333 : n * 16
+    }
+  }
+  const bold = weight ? /^(?:bold|bolder)$/i.test(weight.value.trim()) || Number(weight.value) >= 600 : false
+  return px >= 24 || (bold && px >= 18.66)
+}
+
+function tailwindPair(text) {
+  const pair = { fg: null, bg: null, fgName: '', bgName: '', large: false }
+  const re = /(?<![\w:-])(text|bg)-(white|black|slate|gray|zinc|neutral|stone)(?:-(\d{2,3}))?(?![\w-])/g
+  for (const m of text.matchAll(re)) {
+    if (text[m.index + m[0].length] === '/') continue
+    const name = m[3] ? `${m[2]}-${m[3]}` : m[2]
+    const hex = tailwindColor(name)
+    if (!hex) continue
+    if (m[1] === 'text') {
+      pair.fg = hex
+      pair.fgName = name
+    } else {
+      pair.bg = hex
+      pair.bgName = name
+    }
+  }
+  const big = /(?<![\w:-])text-(?:2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?![\w-])/.test(text)
+  const bold = /(?<![\w:-])font-(?:bold|semibold|extrabold|black)(?![\w-])/.test(text)
+  const xl = /(?<![\w:-])text-xl(?![\w-])/.test(text)
+  pair.large = big || (bold && xl)
+  return pair
+}
+
+const a11yChecks = [
+  {
+    id: 'a11y/contrast',
+    rule: 'P-01',
+    group: 'a11y',
+    severity: 'error',
+    langs: ['css', 'markup', 'clike'],
+    summary: 'Text colour and background colour below the WCAG AA ratio.',
+    advice: 'Darken the text or lighten the surface until the ratio is at least 4.5:1 (3:1 for large text).',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        const vars = ctx.project.cssVars
+        for (const block of ctx.blocks || []) {
+          const fg = declOf(block, 'color')
+          const bg = declOf(block, 'background-color') || declOf(block, 'background')
+          if (!fg || !bg) continue
+          const fgc = resolveColor(fg.value, vars)
+          const bgc = resolveColor(bg.value, vars)
+          if (!fgc || !bgc || (bgc.a ?? 1) < 1) continue
+          const ratio = contrastRatio(composite(fgc, bgc), bgc)
+          const large = isLargeText(block)
+          const need = large ? 3 : 4.5
+          if (ratio >= need - 0.005) continue
+          ctx.add({
+            message: `Contrast ${ratio.toFixed(2)}:1 between ${toHex(composite(fgc, bgc))} and ${toHex(bgc)}. ${
+              large ? 'Large' : 'Body'
+            } text needs ${need}:1.`,
+            line: fg.line - 1,
+            col: fg.col - 1,
+            hint: 'Darken the text or lighten the surface until the ratio is met.',
+          })
+        }
+      }
+      for (const cv of ctx.classValues) {
+        const pair = tailwindPair(cv.text)
+        if (!pair.fg || !pair.bg) continue
+        const ratio = contrastRatio(parseColor(pair.fg), parseColor(pair.bg))
+        const need = pair.large ? 3 : 4.5
+        if (ratio >= need - 0.005) continue
+        ctx.add({
+          message: `Contrast ${ratio.toFixed(2)}:1 between text-${pair.fgName} and bg-${pair.bgName}. ${
+            pair.large ? 'Large' : 'Body'
+          } text needs ${need}:1.`,
+          line: cv.line,
+          col: cv.col,
+          hint: 'Use a darker text shade or a lighter surface.',
+        })
+      }
+    },
+  },
+  {
+    id: 'a11y/focus-removed',
+    rule: 'P-02',
+    group: 'a11y',
+    severity: 'error',
+    langs: ['css', 'markup', 'clike'],
+    summary: 'Focus outline removed with no replacement in the same file.',
+    advice: 'Add a :focus-visible style with a visible outline in the same file.',
+    run(ctx) {
+      const all = ctx.plainAll()
+      if (/:focus-visible|focus-visible:|focus:ring|focus:border|focus:outline|focus-within:/.test(all)) return
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/outline\s*:\s*(?:none|0)\b/gi, line.code, (m) =>
+            ctx.add({
+              message: 'Focus outline removed with no replacement. Add a :focus-visible style in this file.',
+              line: i,
+              col: m.index,
+            }),
+          )
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])outline-none(?![\w-])/g, cv.text, (m) =>
+          ctx.add({
+            message: 'Focus outline removed with no replacement. Add a focus-visible style in this file.',
+            line: cv.line,
+            col: cv.col + m.index,
+          }),
+        )
+      }
+    },
+  },
+  {
+    id: 'a11y/positive-tabindex',
+    rule: 'P-02',
+    group: 'a11y',
+    severity: 'warning',
+    langs: MARKUP_LANGS,
+    summary: 'Positive tabindex, which breaks the natural tab order.',
+    advice: 'Use tabindex 0 or -1, and order the elements in the DOM.',
+    run(ctx) {
+      const re = /\btab[Ii]ndex\s*=\s*(?:"([1-9]\d*)"|'([1-9]\d*)'|\{\s*([1-9]\d*)\s*\})/g
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) =>
+          ctx.add({
+            message: `tabindex="${m[1] ?? m[2] ?? m[3]}" overrides the natural order. Use 0 or -1 and order the elements in the DOM.`,
+            line: i,
+            col: m.index,
+          }),
+        )
+      })
+    },
+  },
+  {
+    id: 'a11y/clickable-div',
+    rule: 'P-02',
+    group: 'a11y',
+    severity: 'warning',
+    langs: MARKUP_LANGS,
+    summary: 'Non-interactive element with a click handler and no role.',
+    advice: 'Use a <button>, or add role="button", tabindex="0", and a key handler.',
+    run(ctx) {
+      const re = /<(div|span|li|p|section|img|td)\b([^>]*)>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const attrs = m[2]
+          if (!/\bon(?:Click|click)\s*=/.test(attrs)) return
+          if (/\brole\s*=/.test(attrs) && /\btab[Ii]ndex\s*=/.test(attrs)) return
+          ctx.add({
+            message: `A <${m[1].toLowerCase()}> with a click handler. Use a <button>, or add role="button", tabindex="0", and a key handler.`,
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'a11y/img-no-alt',
+    rule: 'P-03',
+    group: 'a11y',
+    severity: 'error',
+    langs: MARKUP_LANGS,
+    summary: 'Image with no alt attribute.',
+    fixable: true,
+    advice: 'Describe the image in alt, or use alt="" when it is decorative.',
+    run(ctx) {
+      const re = /<(?:img|Image)\b([^>]*)>/g
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          if (/\balt\s*=/.test(m[1])) return
+          const at = m.index + m[0].length - m[1].length - 1
+          ctx.add({
+            message: 'An image with no alt. Describe it, or use alt="" if it is decorative.',
+            line: i,
+            col: m.index,
+            // The fix marks the image as decorative, which is the safe
+            // default when nobody has written the description yet. It is
+            // flagged for review because only a person knows what it shows.
+            fix: {
+              line: i,
+              start: at,
+              end: at,
+              replacement: ' alt=""',
+              review: 'decorative alt text: describe the image if it carries meaning',
+            },
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'a11y/icon-button-no-name',
+    rule: 'P-03',
+    group: 'a11y',
+    severity: 'warning',
+    langs: MARKUP_LANGS,
+    summary: 'Icon-only control with no accessible name.',
+    advice: 'Add aria-label with the action, or text that is visually hidden.',
+    run(ctx) {
+      const re = /<(button|a)\b([^>]*)>\s*<([A-Za-z][\w.-]*)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\3>)\s*<\/\1>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const attrs = m[2]
+          const inner = m[5] || ''
+          if (/\b(?:aria-label|aria-labelledby|title)\s*=/i.test(attrs)) return
+          if (/\b(?:aria-label|aria-labelledby|title)\s*=/i.test(inner)) return
+          if (/(?:sr-only|visually-hidden)/i.test(inner)) return
+          const text = inner.replace(/<[^>]*>/g, '').replace(/\{[^}]*\}/g, '').trim()
+          if (text) return
+          ctx.add({
+            message: `An icon-only <${m[1].toLowerCase()}> with no accessible name. Add aria-label, or text that is visually hidden.`,
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'a11y/input-no-label',
+    rule: 'P-03',
+    group: 'a11y',
+    severity: 'warning',
+    langs: MARKUP_LANGS,
+    summary: 'Form field with no label.',
+    advice: 'Add a <label for>, wrap the field in a <label>, or use aria-label.',
+    run(ctx) {
+      const all = ctx.markupAll()
+      const re = /<(input|select|textarea)\b([^>]*)>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const attrs = m[2]
+          if (/\btype\s*=\s*["']?(?:hidden|submit|button|reset|image)\b/i.test(attrs)) return
+          if (/\baria-label\s*=|\baria-labelledby\s*=|\btitle\s*=/i.test(attrs)) return
+          const id = /\bid\s*=\s*["']([^"']+)["']/.exec(attrs)
+          if (id && new RegExp(`<label\\b[^>]*\\bfor\\s*=\\s*["']${escapeRe(id[1])}["']`, 'i').test(all)) return
+          const before = line.markup.slice(0, m.index)
+          const after = line.markup.slice(m.index)
+          if (/<label\b/i.test(before) && /<\/label>/i.test(after)) return
+          ctx.add({
+            message: `A <${m[1].toLowerCase()}> with no label. Add a <label for>, wrap it in a <label>, or use aria-label.`,
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'a11y/button-no-type',
+    rule: 'P-03',
+    group: 'a11y',
+    severity: 'warning',
+    langs: MARKUP_LANGS,
+    summary: 'Button with no type attribute.',
+    fixable: true,
+    advice: 'Add type="button", or type="submit" when the button submits a form.',
+    run(ctx) {
+      const re = /<button\b([^>]*)>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          if (/\btype\s*=/.test(m[1])) return
+          // Outside a form, type="button" is what the button already does.
+          // Inside a form the default is submit, so the choice is a decision.
+          const submits = formDepth(ctx, i, m.index) > 0 || /\bform\s*=/.test(m[1])
+          const at = m.index + m[0].length - m[1].length - 1
+          ctx.add({
+            message: 'A <button> with no type. Inside a form it submits. Add type="button" or type="submit".',
+            line: i,
+            col: m.index,
+            hint: submits ? 'This button submits a form by default. Add type="submit" or type="button".' : undefined,
+            fix: submits ? undefined : { line: i, start: at, end: at, replacement: ' type="button"' },
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'a11y/target-blank',
+    rule: 'P-12',
+    group: 'a11y',
+    severity: 'info',
+    langs: MARKUP_LANGS,
+    summary: 'Link that opens a new tab without rel="noopener".',
+    fixable: true,
+    advice: 'Add rel="noopener" to the link.',
+    run(ctx) {
+      const re = /<a\b([^>]*)>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const attrs = m[1]
+          const target = /\btarget\s*=\s*["']_blank["']/i.exec(attrs)
+          if (!target) return
+          const rel = /\brel\s*=\s*(["'])([^"']*)\1/i.exec(attrs)
+          if (rel && /(?:noopener|noreferrer)/i.test(rel[2])) return
+          const start = m.index + m[0].length - attrs.length - 1
+          let fix
+          if (rel) {
+            const end = start + rel.index + rel[0].length - 1
+            fix = { line: i, start: end, end, replacement: ' noopener' }
+          } else if (!/\brel\s*=/i.test(attrs)) {
+            const end = start + target.index + target[0].length
+            fix = { line: i, start: end, end, replacement: ' rel="noopener"' }
+          }
+          ctx.add({
+            message: 'A link that opens a new tab without rel="noopener". Add it so the new page cannot reach this one.',
+            line: i,
+            col: m.index,
+            hint: fix ? undefined : 'Add noopener to the rel attribute of this link.',
+            fix,
+          })
+        })
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { a11yChecks });
+});
+__def("src/checks/resp.mjs", function (__req, __exp) {
+const { eachLine, matchAll } = __req("src/checks/util.mjs");
+const { declOf } = __req("src/core/css.mjs");
+const TARGET_SELECTOR =
+  /(?:^|[\s,>+~])(?:button|a|input|select|summary)\b|\.(?:btn|button|chip|tab|icon|icon-btn|icon-button|close|toggle|checkbox|radio|menu-item|nav-item|social|pill|badge|link|action)\b/i
+const HIDDEN_SELECTOR = /sr-only|visually-hidden|\.hidden\b/i
+const SIZES = new Set(['height', 'min-height', 'width', 'min-width'])
+
+function px(value) {
+  const m = /^(\d+(?:\.\d+)?)px$/.exec(value.trim())
+  return m ? Number(m[1]) : null
+}
+
+const responsiveChecks = [
+  {
+    id: 'resp/fixed-width',
+    rule: 'P-05',
+    group: 'resp',
+    severity: 'warning',
+    langs: ['css', 'markup', 'clike'],
+    summary: 'Fixed width wider than a small phone.',
+    advice: 'Use max-width with a percentage, or a container query, so the layout can shrink.',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        for (const block of ctx.blocks || []) {
+          if (block.media.some((m) => /min-width/.test(m))) continue
+          const d = declOf(block, 'width')
+          if (!d) continue
+          const value = px(d.value)
+          if (value === null || value <= 320) continue
+          ctx.add({
+            message: `width: ${value}px is wider than a 320px screen. Use a fluid width with a max-width.`,
+            line: d.line - 1,
+            col: d.col - 1,
+          })
+        }
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])w-\[(\d{3,})px\](?![\w-])/g, cv.text, (m) => {
+          const value = Number(m[1])
+          if (value <= 320) return
+          ctx.add({
+            message: `w-[${value}px] is wider than a 320px screen. Use a fluid width with a max-width.`,
+            line: cv.line,
+            col: cv.col + m.index,
+          })
+        })
+      }
+    },
+  },
+  {
+    id: 'resp/small-type',
+    rule: 'P-05',
+    group: 'resp',
+    severity: 'warning',
+    langs: ['css', 'markup', 'clike'],
+    summary: 'Font size below 14px.',
+    advice: 'Use at least 14px for body text on small screens.',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        for (const block of ctx.blocks || []) {
+          const d = declOf(block, 'font-size')
+          if (!d) continue
+          const value = px(d.value)
+          if (value === null || value >= 14) continue
+          ctx.add({
+            message: `font-size: ${value}px is too small to read on a phone. Use at least 14px, and rem so it scales with the user's setting.`,
+            line: d.line - 1,
+            col: d.col - 1,
+          })
+        }
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])text-\[(\d+(?:\.\d+)?)px\](?![\w-])/g, cv.text, (m) => {
+          const value = Number(m[1])
+          if (value >= 14) return
+          ctx.add({
+            message: `text-[${value}px] is too small to read on a phone. Use at least 14px.`,
+            line: cv.line,
+            col: cv.col + m.index,
+          })
+        })
+      }
+    },
+  },
+  {
+    id: 'resp/small-target',
+    rule: 'P-05',
+    group: 'resp',
+    severity: 'warning',
+    langs: ['css', 'markup', 'clike'],
+    summary: 'Tap target smaller than 44px.',
+    advice: 'Make the tap target at least 44px high and wide.',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        for (const block of ctx.blocks || []) {
+          if (!TARGET_SELECTOR.test(block.selector) || HIDDEN_SELECTOR.test(block.selector)) continue
+          let reported = 0
+          for (const d of block.decls) {
+            if (!SIZES.has(d.name) || reported >= 2) continue
+            const value = px(d.value)
+            if (value === null || value === 0 || value >= 44) continue
+            reported++
+            ctx.add({
+              message: `${d.name}: ${value}px on "${block.selector}" is under the 44px minimum for a tap target.`,
+              line: d.line - 1,
+              col: d.col - 1,
+            })
+          }
+        }
+      }
+      for (const cv of ctx.classValues) {
+        if (!/(?<![\w-])(?:btn|button|icon|chip|tab|close|toggle)(?![\w-])/i.test(cv.text)) continue
+        if (/(?<![\w-])min-h-\[(?:4[4-9]|[5-9]\d|\d{3})px\]/.test(cv.text)) continue
+        matchAll(/(?<![\w-])([hw])-(\d{1,2})(?![\w-])/g, cv.text, (m) => {
+          if (Number(m[2]) >= 11) return
+          ctx.add({
+            message: `${m[0]} is ${Number(m[2]) * 4}px, under the 44px minimum for a tap target. Use ${m[1]}-11 or larger.`,
+            line: cv.line,
+            col: cv.col + m.index,
+          })
+        })
+      }
+    },
+  },
+  {
+    id: 'resp/viewport-height',
+    rule: 'P-05',
+    group: 'resp',
+    severity: 'info',
+    langs: ['css', 'markup', 'clike'],
+    summary: '100vh, which is taller than the visible area on mobile browsers.',
+    advice: 'Use 100dvh, or min-height with svh, so mobile browser bars do not cut the content.',
+    run(ctx) {
+      if (ctx.lang === 'css') {
+        eachLine(ctx, (line, i) => {
+          matchAll(/(?:min-)?height\s*:\s*100vh\b/g, line.code, (m) =>
+            ctx.add({
+              message: '100vh is taller than the visible area in mobile browsers. Use 100dvh, or min-height with svh.',
+              line: i,
+              col: m.index,
+            }),
+          )
+        })
+      }
+      for (const cv of ctx.classValues) {
+        matchAll(/(?<![\w-])h-screen(?![\w-])/g, cv.text, (m) =>
+          ctx.add({
+            message: 'h-screen is taller than the visible area in mobile browsers. Use h-dvh or min-h-dvh.',
+            line: cv.line,
+            col: cv.col + m.index,
+          }),
+        )
+      }
+    },
+  },
+  {
+    id: 'resp/hover-only',
+    rule: 'P-06',
+    group: 'resp',
+    severity: 'warning',
+    langs: ['css', 'markup', 'clike'],
+    summary: 'Content that appears only on hover.',
+    advice: 'Show the content on focus and on tap as well as on hover.',
+    run(ctx) {
+      for (const cv of ctx.classValues) {
+        const hidden = /(?<![\w-])(?:hidden|opacity-0)(?![\w-])/.test(cv.text)
+        const reveal = /(?<![\w-])(?:group-)?hover:(?:block|flex|inline|grid|opacity-100)(?![\w-])/.test(cv.text)
+        const focus = /(?<![\w-])(?:group-)?focus(?:-within)?:/.test(cv.text)
+        if (!hidden || !reveal || focus) continue
+        ctx.add({
+          message: 'Content that appears only on hover. A phone has no hover; show it, or reveal it on focus and tap too.',
+          line: cv.line,
+          col: cv.col,
+        })
+      }
+      if (ctx.lang !== 'css') return
+      const all = ctx.codeAll()
+      if (/:focus(?:-within|-visible)?\b/.test(all)) return
+      for (const block of ctx.blocks || []) {
+        if (!/:hover\b/.test(block.selector)) continue
+        const reveals = block.decls.some(
+          (d) =>
+            (d.name === 'display' && !/none/.test(d.value)) ||
+            (d.name === 'opacity' && Number(d.value) >= 1) ||
+            (d.name === 'visibility' && /visible/.test(d.value)),
+        )
+        if (!reveals) continue
+        ctx.add({
+          message: `"${block.selector}" reveals content on hover with no focus rule in this file. Add :focus-within, or make it always visible.`,
+          line: block.line - 1,
+          col: 0,
+        })
+      }
+    },
+  },
+]
+
+const perfChecks = [
+  {
+    id: 'perf/img-no-size',
+    rule: 'P-08',
+    group: 'perf',
+    severity: 'warning',
+    langs: ['markup', 'clike'],
+    summary: 'Image with no intrinsic size, which shifts the layout while loading.',
+    advice: 'Add width and height (or an aspect ratio) so the layout does not shift.',
+    run(ctx) {
+      const re = /<img\b([^>]*)>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const attrs = m[1]
+          if (/\bwidth\s*=/.test(attrs) && /\bheight\s*=/.test(attrs)) return
+          if (/aspect-ratio|aspect-/.test(attrs)) return
+          ctx.add({
+            message: 'An image with no width and height. The layout shifts while it loads. Add both, or an aspect ratio.',
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'perf/blocking-script',
+    rule: 'P-08',
+    group: 'perf',
+    severity: 'warning',
+    langs: ['markup', 'clike'],
+    summary: 'External script that blocks rendering.',
+    advice: 'Add defer or async, or move the script to the end of the body.',
+    run(ctx) {
+      const re = /<script\b([^>]*)>/gi
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.markup, (m) => {
+          const attrs = m[1]
+          if (!/\bsrc\s*=/.test(attrs)) return
+          if (/\b(?:defer|async)\b/.test(attrs) || /\btype\s*=\s*["']module["']/.test(attrs)) return
+          ctx.add({
+            message: 'A script that blocks rendering. Add defer or async, or load it after the page is ready.',
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { responsiveChecks, perfChecks });
+});
+__def("src/checks/code.mjs", function (__req, __exp) {
+const { EMOJI_RE, TEST_PATH, TOOL_PATH, eachLine, eachSegment, matchAll } = __req("src/checks/util.mjs");
+// A comment opens or closes with a run of one repeated separator character,
+// or of box-drawing ones. Three dots are an ellipsis, not a rule, so a dot
+// run has to be longer.
+const RUN_START = /^\s*(?:([-=_*~#+])\1{2,}|\.{5,}|[·•]{2,}|[─-╿]{2,})/
+const RUN_END = /(?:([-=_*~#+])\1{2,}|\.{5,}|[·•]{2,}|[─-╿]{2,})\s*$/
+const BANNER_GUARD = /https?:|@|eslint|prettier|ts-ignore|nolint|fiai-ignore/i
+
+const STOP = new Set(
+  'the a an this that these those is are was were to of and or in on for with by from as at it its we i you be will can should then so if'.split(
+    ' ',
+  ),
+)
+
+// A comment that carries a reason, a warning, or a tool directive is never
+// treated as noise, whatever else it contains.
+const REASON_MARK =
+  /\b(?:because|so that|in order|to avoid|due to|since|unless|note|warning|todo|fixme|hack|xxx|http|www)\b|@|eslint|prettier|ts-ignore|ts-expect-error|nolint|istanbul|coverage|flake8|pylint|rubocop|type:|go:|noinspection|fiai-ignore/i
+
+const NARRATION = [
+  /^(?:now|here|then|next|first|finally|we|i)\s+(?:we\s+)?(?:will|are|going to|start|begin|initialize|create|set|get|check|loop|add|define|declare|return|call|use|need|want|should|can)\b/i,
+  /^this\s+(?:function|method|class|file|module|code|block|line|variable|section|part)\b/i,
+  /^step\s*\d+\b/i,
+  /^(?:end|end of)\b/i,
+  /^(?:let'?s|let me|let us)\b/i,
+  /^(?:imports?|exports?|helpers?|utils?|configuration|config|constants?|types?|interfaces?|models?|controllers?|services?|components?|styles?|section|part|globals?|setup|init|main)\s*:?\s*$/i,
+]
+
+// The phrase "as an AI" only counts when the assistant is speaking about
+// itself: it must be followed by punctuation or by "I" or "we". A sentence
+// about an ornament is not a self-reference.
+const AI_SIGNATURE =
+  /\bgenerated by (?:chatgpt|claude|gemini|copilot|an ai|ai)\b|\bas an ai(?: language model| assistant| model| chatbot)?\s*(?:[,.;:!]|\b(?:i|we)\b)|\bcertainly!\s+here/gi
+
+const SECRET = [
+  /\b(?:api[_-]?key|apikey|secret[_-]?key|secret|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|password|passwd)\s*[:=]\s*['"`]([^'"`\s]{12,})['"`]/gi,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+]
+const SECRET_PLACEHOLDER =
+  /^(?:your|xxx|changeme|change_me|example|placeholder|dummy|test|fake|sample|secret|password|token|key|<|\$\{|\{\{|process\.env|os\.environ|import\.meta|none|null|undefined|false|true)/i
+
+function commentBody(text) {
+  return text
+    .replace(/^\s*(?:\/\/|#|\/\*+|<!--|--+|;|%)/, '')
+    .replace(/(?:\*+\/|-->)\s*$/, '')
+    .trim()
+}
+
+function inString(line, index) {
+  return line.segments.some((s) => s.kind === 'string' && index >= s.start && index < s.end)
+}
+
+function stem(t) {
+  return t.length > 4 && t.endsWith('s') ? t.slice(0, -1) : t
+}
+
+function words(s) {
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .split(' ')
+    .filter((t) => t.length > 1 && !STOP.has(t))
+    .map(stem)
+}
+
+function codeWords(s) {
+  return s
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map(stem)
+}
+
+const codeChecks = [
+  {
+    id: 'code/banner',
+    rule: 'F-10',
+    group: 'code',
+    severity: 'warning',
+    langs: ['clike', 'hash', 'css', 'markup', 'markdown'],
+    summary: 'Separator banner in a comment.',
+    fixable: true,
+    advice: 'Delete the separator line. Functions and files already give the structure.',
+    run(ctx) {
+      eachSegment(ctx, ['comment'], (seg, line, i) => {
+        const body = commentBody(seg.text)
+        if (body.length < 3 || BANNER_GUARD.test(body)) return
+        // Either the whole comment is a rule, or it opens or closes with one:
+        // "=====", "==== Helpers ====", "---- Section".
+        if (!RUN_START.test(body) && !RUN_END.test(body)) return
+        const alone = line.text.slice(0, seg.start).trim() === '' && line.text.slice(seg.end).trim() === ''
+        ctx.add({
+          message: 'A separator banner. The structure is already in the code; delete the line.',
+          line: i,
+          col: seg.start,
+          endCol: seg.end,
+          fix: alone
+            ? { line: i, start: 0, end: line.text.length, replacement: '' }
+            : { line: i, start: seg.start, end: seg.end, replacement: '' },
+        })
+      })
+    },
+  },
+  {
+    id: 'code/emoji-comment',
+    rule: 'F-10',
+    group: 'code',
+    severity: 'warning',
+    langs: ['clike', 'hash', 'css', 'markup', 'markdown'],
+    summary: 'Emoji in a comment.',
+    advice: 'Delete the emoji. A comment explains why, not mood.',
+    run(ctx) {
+      eachSegment(ctx, ['comment', 'doc'], (seg, line, i) => {
+        matchAll(EMOJI_RE, seg.text, (m) =>
+          ctx.add({
+            message: 'Emoji in a comment. It adds noise; say the thing in words or leave it out.',
+            line: i,
+            col: seg.start + m.index,
+          }),
+        )
+      })
+    },
+  },
+  {
+    id: 'code/restated-comment',
+    rule: 'F-10',
+    group: 'code',
+    severity: 'warning',
+    langs: ['clike', 'hash', 'css', 'markup'],
+    summary: 'Comment that only restates the line below it.',
+    advice: 'Delete the comment, or replace it with the reason the line exists.',
+    run(ctx) {
+      const lines = ctx.lines
+      const view = ctx.lang === 'markup' ? 'plain' : 'code'
+      for (let i = 0; i < lines.length; i++) {
+        for (const seg of lines[i].segments) {
+          if (seg.kind !== 'comment') continue
+          if (/^\s*(?:\/\*\*|\/\/\/|!\/|\*)/.test(seg.text)) continue
+          const body = commentBody(seg.text)
+          if (!body || body.length > 120 || REASON_MARK.test(body)) continue
+          let j = i + 1
+          while (j < lines.length && lines[j][view].trim() === '') j++
+          if (j >= lines.length) continue
+          const code = lines[j][view].trim()
+          if (!code || code.length > 160) continue
+          const cw = words(body)
+          if (cw.length === 0) continue
+          const set = new Set(codeWords(code))
+          const ratio = cw.filter((t) => set.has(t)).length / cw.length
+          if (ratio === 1 || (cw.length >= 3 && ratio >= 0.8)) {
+            ctx.add({
+              message: 'This comment restates the line below it. Delete it, or say what the code cannot show.',
+              line: i,
+              col: seg.start,
+              endCol: seg.end,
+            })
+          }
+        }
+      }
+    },
+  },
+  {
+    id: 'code/narration',
+    rule: 'F-10',
+    group: 'code',
+    severity: 'warning',
+    langs: ['clike', 'hash', 'css', 'markup'],
+    summary: 'Comment that narrates the work or labels a section.',
+    advice: 'Delete the comment. The code already says what it does.',
+    run(ctx) {
+      eachSegment(ctx, ['comment'], (seg, line, i) => {
+        const body = commentBody(seg.text)
+        if (!body || REASON_MARK.test(body)) return
+        if (!NARRATION.some((re) => re.test(body))) return
+        ctx.add({
+          message: 'A comment that narrates or labels the code. Delete it, or say what the code cannot show.',
+          line: i,
+          col: seg.start,
+          endCol: seg.end,
+        })
+      })
+    },
+  },
+  {
+    id: 'code/todo',
+    rule: 'F-11',
+    group: 'code',
+    severity: 'info',
+    langs: ['clike', 'hash', 'css', 'markup', 'markdown'],
+    summary: 'TODO, FIXME, or HACK left in a comment.',
+    advice: 'Do the work, or turn it into a tracked issue and link it.',
+    run(ctx) {
+      const re = /\b(TODO|FIXME|XXX|HACK)\b/g
+      eachSegment(ctx, ['comment', 'doc'], (seg, line, i) => {
+        matchAll(re, seg.text, (m) =>
+          ctx.add({
+            message: `${m[1]} left in the code. Do it, or list it in the handover as not done.`,
+            line: i,
+            col: seg.start + m.index,
+          }),
+        )
+      })
+    },
+  },
+  {
+    id: 'code/empty-catch',
+    rule: 'F-11',
+    group: 'code',
+    severity: 'error',
+    langs: ['clike', 'hash'],
+    summary: 'Error swallowed by an empty catch block.',
+    advice: 'Handle the error, or say in a comment why ignoring it is safe.',
+    run(ctx) {
+      const patterns = [
+        /\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/g,
+        /\.catch\s*\(\s*(?:\(\s*\)\s*=>|function\s*\(\s*\))\s*\{\s*\}\s*\)/g,
+        /\bexcept\b[^:]*:\s*pass\b/g,
+      ]
+      eachLine(ctx, (line, i) => {
+        for (const re of patterns) {
+          matchAll(re, line.code, (m) =>
+            ctx.add({
+              message: 'An error is swallowed here. Handle it, or say in a comment why it is safe to ignore.',
+              line: i,
+              col: m.index,
+            }),
+          )
+        }
+      })
+    },
+  },
+  {
+    id: 'code/not-implemented',
+    rule: 'F-11',
+    group: 'code',
+    severity: 'error',
+    langs: ['clike', 'hash'],
+    summary: 'Stub that throws "not implemented".',
+    advice: 'Implement it, or remove the path that reaches it and say so in the verdict.',
+    run(ctx) {
+      const throwRe = /\bthrow\s+new\s+\w*Error\s*\(\s*['"`](?:not implemented|todo|coming soon)/gi
+      const panicRe = /\bpanic\s*\(\s*["']not implemented/gi
+      const raiseRe = /\braise\s+NotImplementedError\b/g
+      const abstractFile = /\b(?:ABC|abstractmethod|Protocol|abstract)\b/.test(ctx.codeAll())
+      eachLine(ctx, (line, i) => {
+        // The message is a string, so this reads the plain view and skips
+        // matches that are themselves inside a string.
+        for (const re of [throwRe, panicRe]) {
+          matchAll(re, line.plain, (m) => {
+            if (inString(line, m.index)) return
+            ctx.add({
+              message: 'A stub that throws. Implement it, or leave it out and say so in the handover.',
+              line: i,
+              col: m.index,
+            })
+          })
+        }
+        if (abstractFile) return
+        matchAll(raiseRe, line.plain, (m) => {
+          if (inString(line, m.index)) return
+          ctx.add({
+            severity: 'warning',
+            message: 'NotImplementedError outside an abstract class. Implement it, or leave it out and say so in the handover.',
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'code/debug-leftover',
+    rule: 'F-11',
+    group: 'code',
+    severity: 'info',
+    langs: ['clike', 'hash'],
+    summary: 'Debug logging left in the code.',
+    advice: 'Remove the logging, or route it through the logger the project uses.',
+    run(ctx) {
+      if (TEST_PATH.test(ctx.rel) || TOOL_PATH.test(ctx.rel)) return
+      const re = /\bconsole\.(?:log|debug|dir|table)\s*\(|\bdebugger\b|\bbreakpoint\s*\(\s*\)|\bpdb\.set_trace\s*\(\s*\)/g
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.code, (m) =>
+          ctx.add({
+            message: 'Debug output left in the code. Remove it, or use the logger the project already has.',
+            line: i,
+            col: m.index,
+          }),
+        )
+      })
+    },
+  },
+  {
+    id: 'code/ai-signature',
+    rule: 'F-10',
+    group: 'code',
+    severity: 'warning',
+    langs: ['clike', 'hash', 'css', 'markup', 'markdown', 'text'],
+    summary: 'Text that names an AI assistant as the author.',
+    advice: 'Remove the line. The commit history records who wrote it.',
+    run(ctx) {
+      eachSegment(ctx, ['comment', 'doc', 'text'], (seg, line, i) => {
+        matchAll(AI_SIGNATURE, seg.text, (m) =>
+          ctx.add({
+            message: 'A line that names an AI assistant. Take it out; the work should speak for itself.',
+            line: i,
+            col: seg.start + m.index,
+          }),
+        )
+      })
+    },
+  },
+  {
+    id: 'code/hardcoded-secret',
+    rule: 'P-12',
+    group: 'code',
+    severity: 'error',
+    langs: ['clike', 'hash', 'markup', 'markdown', 'text'],
+    summary: 'Secret written into the source.',
+    advice: 'Read the secret from the environment, and rotate the one that was committed.',
+    run(ctx) {
+      if (TEST_PATH.test(ctx.rel) || /\.env\.(?:example|sample|template)$/.test(ctx.rel)) return
+      eachLine(ctx, (line, i) => {
+        if (/process\.env|os\.environ|getenv|Deno\.env|import\.meta\.env/.test(line.plain)) return
+        for (const re of SECRET) {
+          matchAll(re, line.plain, (m) => {
+            const value = m[1]
+            if (value && (SECRET_PLACEHOLDER.test(value) || /^(.)\1+$/.test(value) || value.includes('***'))) return
+            ctx.add({
+              message: 'A secret written into the source. Read it from the environment, and rotate the one that was exposed.',
+              line: i,
+              col: m.index,
+            })
+          })
+        }
+      })
+    },
+  },
+  {
+    id: 'code/eval',
+    rule: 'P-12',
+    group: 'code',
+    severity: 'error',
+    langs: ['clike', 'hash'],
+    summary: 'eval, new Function, or a timer called with a string.',
+    advice: 'Parse the data instead of executing it. Use a function reference for timers.',
+    run(ctx) {
+      const re = /(?<![\w.])eval\s*\(|\bnew\s+Function\s*\(|\bset(?:Timeout|Interval)\s*\(\s*['"`]|(?<![\w.])exec\s*\(/g
+      eachLine(ctx, (line, i) => {
+        // The string a timer is called with is invisible in the code view,
+        // so this runs on the plain view and skips matches inside strings.
+        matchAll(re, line.plain, (m) => {
+          if (inString(line, m.index)) return
+          ctx.add({
+            message: 'Code executed from a string. Find a way that does not need eval.',
+            line: i,
+            col: m.index,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'code/unsafe-html',
+    rule: 'P-12',
+    group: 'code',
+    severity: 'warning',
+    langs: ['clike', 'hash', 'markup'],
+    summary: 'HTML injected without sanitising.',
+    advice: 'Use textContent, or sanitise the HTML before it is inserted.',
+    run(ctx) {
+      const re = /\bdangerouslySetInnerHTML\b|\.innerHTML\s*=|\bv-html\s*=|\bdocument\.write\s*\(|\|\s*safe\s*\}\}/g
+      eachLine(ctx, (line, i) => {
+        matchAll(re, line.plain, (m) =>
+          ctx.add({
+            message: 'HTML injected as a string. Sanitise the content, or render it as text.',
+            line: i,
+            col: m.index,
+          }),
+        )
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { codeChecks });
+});
+__def("src/core/ledger.mjs", function (__req, __exp) {
+// The evidence ledger as data: every number, claim, and testimonial that is
+// allowed to appear in copy, each with a source. The scanner treats anything
+// that is not in the ledger as unverified. Nothing here touches the file
+// system.
+
+const EMPTY_LEDGER = {
+  version: 1,
+  facts: [],
+  claims: [],
+  testimonials: [],
+}
+
+function toMatcher(p) {
+  const m = /^\/(.+)\/([gimsuy]*)$/.exec(p)
+  if (m) {
+    try {
+      return new RegExp(m[1], m[2].replace('g', ''))
+    } catch {
+      return null
+    }
+  }
+  return new RegExp(escapeRe(p), 'i')
+}
+
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+// Turns parsed ledger JSON into the structure the checks read. `file` is
+// only the name used in messages.
+function buildLedger(data, file = 'fiai.evidence.json') {
+  const ledger = {
+    path: file,
+    exists: true,
+    valid: true,
+    errors: [],
+    facts: [],
+    claims: [],
+    testimonials: [],
+    matchers: [],
+    numbers: new Set(),
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    ledger.valid = false
+    ledger.errors.push('The ledger must be a JSON object.')
+    return ledger
+  }
+  for (const key of ['facts', 'claims', 'testimonials']) {
+    if (data[key] === undefined) continue
+    if (!Array.isArray(data[key])) {
+      ledger.valid = false
+      ledger.errors.push(`"${key}" must be an array.`)
+    }
+  }
+  if (!ledger.valid) return ledger
+  ledger.facts = data.facts || []
+  ledger.claims = data.claims || []
+  ledger.testimonials = data.testimonials || []
+  const collect = (kind, entries) => {
+    entries.forEach((entry, index) => {
+      const label = `${kind}[${index}]`
+      if (!entry || typeof entry !== 'object') {
+        ledger.errors.push(`${label} must be an object.`)
+        return
+      }
+      if (!entry.source) ledger.errors.push(`${label} has no source.`)
+      const patterns = entry.match ?? (entry.claim ? [entry.claim] : entry.text ? [entry.text] : [])
+      const list = Array.isArray(patterns) ? patterns : [patterns]
+      for (const p of list) {
+        if (typeof p !== 'string' || !p) continue
+        const re = toMatcher(p)
+        if (re) ledger.matchers.push({ kind, re, id: entry.id || label })
+        const digits = p.replace(/\D/g, '')
+        if (digits) ledger.numbers.add(digits)
+      }
+    })
+  }
+  collect('fact', ledger.facts)
+  collect('claim', ledger.claims)
+  if (ledger.errors.length) ledger.valid = false
+  return ledger
+}
+
+// True when a ledger entry covers the text. `number` is the digit string of
+// a numeric claim, so that 12,400 and 12.400 are the same number.
+function ledgerCovers(ledger, text, number) {
+  if (number && ledger.numbers.has(number)) return true
+  for (const m of ledger.matchers) if (m.re.test(text)) return true
+  return false
+}
+
+Object.assign(__exp, { EMPTY_LEDGER, buildLedger, ledgerCovers });
+});
+__def("src/checks/proof.mjs", function (__req, __exp) {
+const { eachLine, eachSegment, matchAll, eachCopy } = __req("src/checks/util.mjs");
+const { ledgerCovers } = __req("src/core/ledger.mjs");
+const NUM = String.raw`\d{1,3}(?:[.,]\d{3})+|\d+`
+
+const COUNT_NOUNS = [
+  'users',
+  'customers',
+  'clients',
+  'teams',
+  'companies',
+  'countries',
+  'cities',
+  'downloads',
+  'installs',
+  'orders',
+  'transactions',
+  'members',
+  'students',
+  'schools',
+  'patients',
+  'employees',
+  'products',
+  'features',
+  'reviews',
+  'ratings',
+  'stars',
+  'developers',
+  'engineers',
+  'visitors',
+  'sessions',
+  'followers',
+  'subscribers',
+  'merchants',
+  'stores',
+  'branches',
+  'outlets',
+  'deliveries',
+  'drivers',
+  'restaurants',
+  'hotels',
+  'partners',
+  'integrations',
+  'plugins',
+  'templates',
+  'projects',
+  'repositories',
+  'contributors',
+]
+
+// Numbers that are presented as facts about the product or its performance.
+// Plain dates, prices, versions, and counts of steps are not in this pattern.
+const CLAIM_RE = new RegExp(
+  [
+    String.raw`(?<![\p{L}\p{N}.,])(?:${NUM})(?:[.,]\d+)?\s?%`,
+    String.raw`(?<![\p{L}\p{N}.,])(?:${NUM})(?:[.,]\d+)?\s?[x×](?![\p{L}\p{N}])`,
+    String.raw`(?<![\p{L}\p{N}.,])(?:${NUM})(?:[.,]\d+)?\s?(?:[kK]\+?|M\+?)(?![\p{L}\p{N}])`,
+    String.raw`(?<![\p{L}\p{N}.,])(?:${NUM})\+?\s?(?:${COUNT_NOUNS.join('|')})(?![\p{L}\p{N}])`,
+    String.raw`(?<![\p{L}\p{N}])(?:in|within|under|less than)\s+(?:${NUM})\s?(?:minutes|seconds|hours|days)(?![\p{L}\p{N}])`,
+    String.raw`(?<![\p{L}\p{N}])24\/7(?![\p{L}\p{N}])`,
+  ].join('|'),
+  'giu',
+)
+
+const CLAIM_LANGS = ['markdown', 'markup', 'clike', 'text']
+
+const proofChecks = [
+  {
+    id: 'proof/unverified-number',
+    rule: 'F-02',
+    group: 'proof',
+    severity: 'error',
+    langs: CLAIM_LANGS,
+    summary: 'Number presented as fact with no source in the evidence ledger.',
+    advice: 'Add the number to the evidence ledger with its source, or remove it.',
+    run(ctx) {
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(CLAIM_RE, seg.text, (m) => {
+          const digits = m[0].replace(/\D/g, '')
+          if (ledgerCovers(ctx.ledger, line.copy, digits)) return
+          ctx.add({
+            message: `"${m[0].trim()}" is presented as fact with no source in the evidence ledger.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+            hint: `Add it to ${ctx.ledger.path} with a source, or remove the number.`,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'proof/unverified-claim',
+    rule: 'F-01',
+    group: 'proof',
+    severity: 'error',
+    langs: CLAIM_LANGS,
+    summary: 'Certification, ranking, or trust claim with no source in the evidence ledger.',
+    advice: 'Add the claim to the evidence ledger with its source, or remove it.',
+    run(ctx) {
+      const re = ctx.lexicon.claimRe
+      eachCopy(ctx, (seg, line, i) => {
+        matchAll(re, seg.text, (m) => {
+          if (ledgerCovers(ctx.ledger, line.copy)) return
+          ctx.add({
+            message: `"${m[0]}" is a claim with no source in the evidence ledger.`,
+            line: i,
+            col: seg.start + m.index,
+            endCol: seg.start + m.index + m[0].length,
+            hint: `Add it to ${ctx.ledger.path} with a source, or remove the claim.`,
+          })
+        })
+      })
+    },
+  },
+  {
+    id: 'proof/unverified-testimonial',
+    rule: 'F-01',
+    group: 'proof',
+    severity: 'warning',
+    langs: ['markup', 'clike'],
+    summary: 'Quote shown as a testimonial with no entry in the evidence ledger.',
+    advice: 'Add the quote to the evidence ledger with its source, or remove it.',
+    run(ctx) {
+      if (ctx.ledger.testimonials.length > 0) return
+      eachLine(ctx, (line, i) => {
+        const m = /<blockquote\b/i.exec(line.markup)
+        if (!m) return
+        ctx.add({
+          message: 'A quote shown in the interface with no testimonial in the evidence ledger. Add the real quote with its source, or remove it.',
+          line: i,
+          col: m.index,
+          hint: `Add it to ${ctx.ledger.path} under "testimonials".`,
+        })
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { proofChecks });
+});
+__def("src/checks/project.mjs", function (__req, __exp) {
+// Checks that look at the whole project instead of one file.
+
+const projectChecks = [
+  {
+    id: 'direction/missing',
+    rule: 'S-01',
+    group: 'project',
+    severity: 'warning',
+    summary: 'Interface files with no direction file.',
+    advice: 'Write fiai.direction.md with the palette, the type, and the voice before visual work.',
+    run(ctx) {
+      if (!ctx.project.hasUi || ctx.direction.exists) return
+      ctx.add({
+        file: ctx.config.direction,
+        message:
+          'Interface files with no direction file. Without direction the result is a draft; create the file, or label the work as a draft.',
+        hint: 'Run "fiai init" to create a starter direction file.',
+      })
+    },
+  },
+  {
+    id: 'ui/no-reduced-motion',
+    rule: 'P-07',
+    group: 'project',
+    severity: 'warning',
+    summary: 'Animation in the project with no reduced-motion handling.',
+    advice: 'Add a prefers-reduced-motion rule that stops the animation.',
+    run(ctx) {
+      if (!ctx.project.hasAnimation || ctx.project.hasReducedMotion) return
+      ctx.add({
+        file: ctx.project.animationFile || ctx.config.direction,
+        message:
+          'Animation in the project, and nothing anywhere for prefers-reduced-motion. Add a reduced-motion rule, or use the motion-reduce variant.',
+      })
+    },
+  },
+]
+
+Object.assign(__exp, { projectChecks });
+});
+__def("src/rules/filter.mjs", function (__req, __exp) {
+// Stage 1 · Filter: remove what has no reason to exist.
+// Each rule is the single source of truth for the rulebook, the skills, the
+// docs, and the `fiai rules` command. Machine checks link back by rule id.
+
+const filterRules = [
+  {
+    id: 'F-01',
+    title: 'Nothing is invented',
+    tier: 'must',
+    scopes: ['copy', 'proof'],
+    rule:
+      'Never create a name, logo, face, testimonial, award, certification, customer logo, or statistic that the user did not give you and that you cannot verify. If the brief lacks it, ask. If you cannot ask, insert a visible placeholder such as [LOGO], [NAME], or [NUMBER] and list it in the handover.',
+    why:
+      'Invented specifics are the most harmful kind of slop because they look real. A made-up customer logo or award is not a style problem; it is a trust and legal problem.',
+    fails: [
+      'A testimonial from "Dana, Head of Ops" that you wrote yourself.',
+      'A row of five invented company logos under the hero.',
+    ],
+    passes: [
+      'A placeholder that says what is missing: [TESTIMONIAL: ask the customer for one sentence].',
+      'No social proof section at all.',
+    ],
+  },
+  {
+    id: 'F-02',
+    title: 'Every number has a source',
+    tier: 'must',
+    scopes: ['copy', 'proof'],
+    rule:
+      'A number presented as fact comes from the user or from a source you actually opened. Record it in the evidence ledger with its source and the date you checked it. No source, no number.',
+    why:
+      'Numbers are the easiest thing for an agent to fabricate and the hardest for a reader to doubt. One invented statistic makes every other number on the page suspect.',
+    fails: [
+      '"10,000+ users" with nothing behind it.',
+      '"3x faster" with no benchmark, no baseline, and no method.',
+    ],
+    passes: [
+      '"12,400 orders in November" with a ledger entry that points at the dashboard.',
+      'No numbers.',
+    ],
+  },
+  {
+    id: 'F-03',
+    title: 'Every control works',
+    tier: 'must',
+    scopes: ['interface', 'code'],
+    rule:
+      'A button, link, toggle, input, or menu either does its job in the build you deliver or it is removed. No href="#", no handler that only logs, no form that only prevents default. A feature that is not built does not appear in primary navigation unless it is labelled as unavailable.',
+    why:
+      'A dead control is worse than a missing one: it teaches the user that the interface cannot be trusted.',
+    fails: [
+      '<a href="#">Pricing</a> on a site with no pricing page.',
+      'onClick={() => console.log("clicked")} as the only behaviour of a button.',
+    ],
+    passes: [
+      'A real destination or a real handler.',
+      'The link is removed until the page exists.',
+    ],
+  },
+  {
+    id: 'F-04',
+    title: 'No decoration pretending to be a product',
+    tier: 'reasoned',
+    scopes: ['interface'],
+    rule:
+      'A fake terminal, a typed-command hero, a skeleton "screenshot", or a mock dashboard is allowed only when it shows the real product or real data. Write the reason down.',
+    why:
+      'These props read as a product demo and carry no information. They are the most recognisable filler an agent produces.',
+    fails: [
+      'A terminal window typing "npm install" on a landing page for a product with no command line.',
+    ],
+    passes: [
+      'The real output of the real command.',
+      'A screenshot of the product, or nothing.',
+    ],
+  },
+  {
+    id: 'F-05',
+    title: 'No default look',
+    tier: 'reasoned',
+    scopes: ['interface'],
+    rule:
+      'Gradient, glow, glass, pill radius, grid background, dark mode, and icon set are decisions. Use one only when it serves hierarchy, identity, or legibility, and name the reason in the verdict. A cluster of them with no reason is the default look.',
+    why:
+      'The defaults are the same for every product, so they erase identity. The technique is not the problem; the missing reason is.',
+    fails: [
+      'Blue-to-purple gradient, glow, glass cards, and a dot grid on one page because they look modern.',
+    ],
+    passes: [
+      'One gradient that separates the hero from the page, with the reason recorded.',
+      'A flat surface with a strong type scale and one accent.',
+    ],
+  },
+  {
+    id: 'F-06',
+    title: 'No AI ornament',
+    tier: 'reasoned',
+    scopes: ['interface', 'copy'],
+    rule:
+      'Sparkles, magic wands, robots, and orbs are not a feature. Use them only where they are the real affordance of the product, and say why.',
+    why:
+      'They signal "AI" without saying what the product does, and every product in the category has the same ones.',
+    fails: ['A sparkle icon on every button that mentions AI.'],
+    passes: [
+      'A label that says what the action does.',
+      "The product's own icon for its own AI feature, used once.",
+    ],
+  },
+  {
+    id: 'F-07',
+    title: 'Sections earn their place',
+    tier: 'reasoned',
+    scopes: ['interface', 'copy'],
+    rule:
+      'A section exists because the content needs it. "How it works" with exactly three steps, a logo bar, three pricing tiers, a four-column footer, and an FAQ of template questions are layouts, not content.',
+    why:
+      'Template sections walk the reader through a script that has nothing to do with this product.',
+    fails: ['Three pricing tiers for a product with one plan.'],
+    passes: [
+      'One plan, one price, one paragraph.',
+      'Three steps because the product really has three steps.',
+    ],
+  },
+  {
+    id: 'F-08',
+    title: 'No cloned identity',
+    tier: 'must',
+    scopes: ['interface'],
+    rule:
+      'Do not reproduce the look of a well-known product, or of a reference the user did not ask you to copy. A reference is a direction for mood, not a template for pixels.',
+    why:
+      'A clone is generic in a different way: it belongs to someone else.',
+    fails: [
+      'A dashboard that looks like a specific popular product because that is what "a dashboard" looks like.',
+    ],
+    passes: ['The direction of this product applied to the same kind of screen.'],
+  },
+  {
+    id: 'F-09',
+    title: 'No filler text',
+    tier: 'must',
+    scopes: ['copy', 'code'],
+    rule:
+      'No lorem ipsum, no sample names, no TBD or TODO left as if it were final copy. If the real text is missing, mark it as a placeholder and list it in the handover.',
+    why:
+      'Filler hides the fact that the content was never written, and it ships.',
+    fails: ['"John Doe, CEO at Acme" as a testimonial.', 'Lorem ipsum in a hero.'],
+    passes: ['[HEADLINE: what the product does, in one line].'],
+  },
+  {
+    id: 'F-10',
+    title: 'No noise in code',
+    tier: 'reasoned',
+    scopes: ['code'],
+    rule:
+      'Remove comments, banners, emoji, and narration that add nothing. Keep a comment when it explains why, records a constraint, or warns about something the code cannot show.',
+    why:
+      'Noise comments make the real ones invisible, and they make the file look generated.',
+    fails: [
+      '// ===== Helpers ===== above a group of functions.',
+      '// loop over the items above for (const item of items).',
+    ],
+    passes: ['// The API rejects batches over 500, so chunk before sending.'],
+  },
+  {
+    id: 'F-11',
+    title: 'No dead code presented as done',
+    tier: 'must',
+    scopes: ['code'],
+    rule:
+      'No empty catch blocks, no stubs that throw "not implemented", no debug logging left in shipped paths. If something is not implemented, say so in the handover instead of hiding it in the code.',
+    why:
+      'It looks finished and fails in production.',
+    fails: ['catch (e) {}', 'throw new Error("Not implemented") in a delivered route.'],
+    passes: ['The handler is implemented, or it is not in the diff and the handover says so.'],
+  },
+  {
+    id: 'F-12',
+    title: 'No silent patching',
+    tier: 'must',
+    scopes: ['code'],
+    rule:
+      'Edit source files directly. Do not rewrite source or styles with ad-hoc string-replace scripts, and do not touch files outside the task.',
+    why:
+      'Scripted patching leaves the repository in a state nobody can reproduce or review.',
+    fails: ['A helper script that reads a CSS file, replaces strings, and writes it back to add a theme.'],
+    passes: ['A direct edit to the stylesheet, in the diff, scoped to the task.'],
+  },
+]
+
+Object.assign(__exp, { filterRules });
+});
+__def("src/rules/shape.mjs", function (__req, __exp) {
+// Stage 2 · Shape: give the work a point of view.
+
+const shapeRules = [
+  {
+    id: 'S-01',
+    title: 'Direction first',
+    tier: 'must',
+    scopes: ['interface'],
+    rule:
+      'Before visual work, read the direction file. If it does not exist, ask for it or write a draft and label the result as a draft without direction.',
+    why:
+      'A filter can remove the generic, but it cannot decide what this product should feel like.',
+    fails: ['A finished-looking page with no direction and no note that it is a draft.'],
+    passes: [
+      'The page follows the direction file.',
+      'A draft, clearly labelled, with the questions needed to finish it.',
+    ],
+  },
+  {
+    id: 'S-02',
+    title: 'One focal point per view',
+    tier: 'reasoned',
+    scopes: ['interface'],
+    rule:
+      'Each view has one primary message or action. Everything else is clearly subordinate. If two things compete, neither wins.',
+    why: 'A page with three equal calls to action has none.',
+    fails: ['Two primary buttons of equal weight in the hero.'],
+    passes: ['One primary action, one secondary, and a clear reading order.'],
+  },
+  {
+    id: 'S-03',
+    title: 'Rhythm, not repetition',
+    tier: 'tidy',
+    scopes: ['interface'],
+    rule:
+      'Vary composition, density, and scale between sections. Identical card grids, identical spacing, and alternating backgrounds are not rhythm.',
+    why: 'Repetition reads as a template; rhythm reads as a decision.',
+    fails: ['Six sections that are each a centred title and a three-card grid.'],
+    passes: ['A page that moves: dense, then open, then focused.'],
+  },
+  {
+    id: 'S-04',
+    title: 'Type with intent',
+    tier: 'reasoned',
+    scopes: ['interface'],
+    rule:
+      'Choose typeface, scale, and line length for the voice and the reading task. A common typeface is fine when it is a decision; record it in the direction file.',
+    why:
+      'The default font is the same on every generated page, so it says nothing about this one.',
+    fails: ['A display typeface chosen because it was the default.'],
+    passes: ['The typeface named in the direction file, used with a clear scale.'],
+  },
+  {
+    id: 'S-05',
+    title: 'Color has roles',
+    tier: 'tidy',
+    scopes: ['interface'],
+    rule:
+      'Every color has a role: surface, text, border, accent, or state. A hard-coded color outside the palette in the direction file needs a reason.',
+    why:
+      'Color without a role drifts, and drift is what makes a page look assembled rather than designed.',
+    fails: ['A one-off #7c3aed in a single component.'],
+    passes: ['A color token from the palette, or a state color with a reason.'],
+  },
+  {
+    id: 'S-06',
+    title: 'Spacing on a scale',
+    tier: 'tidy',
+    scopes: ['interface'],
+    rule:
+      'Spacing and sizes come from a small scale. Arbitrary values are a smell, not a style.',
+    why:
+      'Consistent spacing is the cheapest way to make a page feel deliberate.',
+    fails: ['Padding of 13px, 27px, and 41px in three neighbouring cards.'],
+    passes: ['A scale of four or five steps, used everywhere.'],
+  },
+  {
+    id: 'S-07',
+    title: 'Real content or honest placeholder',
+    tier: 'must',
+    scopes: ['copy'],
+    rule:
+      'Use the real copy when you have it. When you do not, write a placeholder that says what is needed, in the copy itself. Never write plausible filler.',
+    why:
+      'Plausible filler gets shipped by accident; a placeholder cannot.',
+    fails: ['A paragraph of invented product history.'],
+    passes: ['[DESCRIPTION: one sentence on what this does and for whom].'],
+  },
+  {
+    id: 'S-08',
+    title: 'Voice follows direction',
+    tier: 'reasoned',
+    scopes: ['copy'],
+    rule:
+      'Write in the voice and vocabulary of the direction file. Replace generic calls to action and empty adjectives with what the action or the thing actually is.',
+    why:
+      'Generic words are interchangeable between products, so they describe none of them.',
+    fails: ['"Get Started", "Learn More", "Start Now", "the ultimate solution".'],
+    passes: ['"Create your first order", "See a sample invoice".'],
+  },
+  {
+    id: 'S-09',
+    title: 'Plain punctuation',
+    tier: 'must',
+    scopes: ['copy'],
+    rule:
+      'In copy you write, do not use the em dash as sentence punctuation; use a comma, colon, period, semicolon, or parentheses. No emoji in headings. No all-caps words for emphasis.',
+    why:
+      'These are the surface marks of machine-written text. They are easy to avoid, and they change how the page reads.',
+    fails: ['"Fast, secure — and built for teams."', 'A rocket emoji in the H1.'],
+    passes: ['"Fast, secure, and built for teams."'],
+  },
+  {
+    id: 'S-10',
+    title: 'Not sterile',
+    tier: 'must',
+    scopes: ['interface', 'copy'],
+    rule:
+      'Clean but lifeless is a failure. The result carries at least one specific, ownable detail from the product or the direction: a phrase, a shape, a relationship, a rhythm. Name it in the verdict. If you cannot name it, it is not there.',
+    why:
+      'Removing slop leaves a void. A page with no character is as obviously generated as a page full of gradients.',
+    fails: ['A grey page with a headline and two buttons and nothing else.'],
+    passes: ['A page whose layout, words, and one detail could only belong to this product.'],
+  },
+]
+
+Object.assign(__exp, { shapeRules });
+});
+__def("src/rules/prove.mjs", function (__req, __exp) {
+// Stage 3 · Prove: show that it works and that it is true.
+
+const proveRules = [
+  {
+    id: 'P-01',
+    title: 'Contrast',
+    tier: 'must',
+    scopes: ['access'],
+    rule:
+      'Text meets WCAG AA: 4.5:1 for body text and 3:1 for large text (24px regular, or 18.66px bold and above). Controls, meaningful icons, and focus indicators meet 3:1 against what is next to them.',
+    why:
+      'Low contrast is the most common accessibility defect in generated UI, and it is measurable.',
+    fails: ['color: #9ca3af on #ffffff, a ratio of 2.5:1.'],
+    passes: ['color: #4b5563 on #ffffff, a ratio of 7.6:1.'],
+  },
+  {
+    id: 'P-02',
+    title: 'Keyboard',
+    tier: 'must',
+    scopes: ['access'],
+    rule:
+      'Everything interactive can be reached with Tab in a sensible order and operated with the keyboard. Focus is always visible.',
+    why:
+      'A mouse-only interface excludes people and breaks automated testing.',
+    fails: ['outline: none with no replacement.', 'A div with onClick, no role, and no tabindex.'],
+    passes: ['A real button with a focus-visible ring.'],
+  },
+  {
+    id: 'P-03',
+    title: 'Semantics and names',
+    tier: 'must',
+    scopes: ['access'],
+    rule:
+      'Use real controls (button, a, input, label). Icon-only controls have an accessible name. Form fields have labels. Images have alt text, or alt="" when they are decorative.',
+    why:
+      'Assistive technology and keyboard users depend on the element and the name, not on the look.',
+    fails: ['<img src="hero.jpg">', 'An icon button with no label.'],
+    passes: ['<img src="hero.jpg" alt="A courier handing over a parcel">'],
+  },
+  {
+    id: 'P-04',
+    title: 'States',
+    tier: 'must',
+    scopes: ['access', 'interface'],
+    rule:
+      'Every control has hover, focus-visible, active, and disabled states. Every view that loads data has empty, loading, and error states.',
+    why:
+      'A screenshot only shows the happy path. Real use shows the rest.',
+    fails: ['A list that renders nothing when there are no items.'],
+    passes: ['An empty state that says what to do next.'],
+  },
+  {
+    id: 'P-05',
+    title: 'Responsive by construction',
+    tier: 'must',
+    scopes: ['responsive'],
+    rule:
+      'No horizontal overflow from 320px up. Layouts reflow instead of shrinking. Tap targets are at least 44 by 44 CSS pixels with space between them. Text can be scaled to 200%.',
+    why:
+      'Most visits are on phones, and a clipped page is a broken page.',
+    fails: ['width: 1200px on a container.', 'A 24px icon button.'],
+    passes: ['A fluid grid with a minimum column width, and targets of 44px or more.'],
+  },
+  {
+    id: 'P-06',
+    title: 'Touch parity',
+    tier: 'must',
+    scopes: ['responsive', 'access'],
+    rule:
+      'Nothing is available only on hover. Menus, tooltips, and actions have a tap and a keyboard path.',
+    why: 'Hover does not exist on a phone.',
+    fails: ['A table row that reveals its actions only on hover.'],
+    passes: ['Actions that are always visible, or a menu that opens on tap and on focus.'],
+  },
+  {
+    id: 'P-07',
+    title: 'Motion respects the user',
+    tier: 'must',
+    scopes: ['interface', 'access'],
+    rule:
+      'Animation carries meaning, ends, and is reduced or removed under prefers-reduced-motion. No endless loops as decoration.',
+    why:
+      'Endless motion distracts, and for some people it causes real discomfort.',
+    fails: ['A pulsing badge with no way to stop it.'],
+    passes: ['A short transition, with a reduced-motion fallback.'],
+  },
+  {
+    id: 'P-08',
+    title: 'Performance budget',
+    tier: 'reasoned',
+    scopes: ['interface', 'responsive'],
+    rule:
+      'Images have an intrinsic size or an aspect ratio, the hero image is prioritised, fonts are subset and preloaded, and third-party scripts do not block rendering. Aim for LCP at or under 2.5s, CLS at or under 0.1, and INP at or under 200ms.',
+    why:
+      'A layout that shifts while loading looks broken, however good the design is.',
+    fails: ['<img> with no width or height inside a card that loads late.'],
+    passes: ['width, height, and fetchpriority="high" on the hero image.'],
+  },
+  {
+    id: 'P-09',
+    title: 'It runs',
+    tier: 'must',
+    scopes: ['code'],
+    rule:
+      'Before delivery, run the build, the tests, and the linter that the project has, and report the commands and their results. If you could not run them, say so.',
+    why: 'Code that was never executed is a guess.',
+    fails: ['"Done!" with no command output.'],
+    passes: ['"npm test: 42 passing. npm run build: clean."'],
+  },
+  {
+    id: 'P-10',
+    title: 'Verify, do not assume',
+    tier: 'must',
+    scopes: ['code'],
+    rule:
+      'Do not call an API, a flag, or a path you have not seen in the codebase or the documentation. Read the source, or say you are unsure.',
+    why:
+      "Invented calls compile in the agent's head and fail in the browser.",
+    fails: ['A method name that sounds right but does not exist in the installed version.'],
+    passes: ['The call as it appears in the source you read.'],
+  },
+  {
+    id: 'P-11',
+    title: 'Every theme you ship works',
+    tier: 'must',
+    scopes: ['interface'],
+    rule:
+      'If a dark theme exists, every surface, text, border, and state is defined for it, and contrast holds in both themes.',
+    why: 'A half-themed dark mode is a second set of bugs.',
+    fails: ['A dark theme where muted text disappears on a dark card.'],
+    passes: ['Both themes reviewed at every state, with contrast checked.'],
+  },
+  {
+    id: 'P-12',
+    title: 'Security basics',
+    tier: 'must',
+    scopes: ['code'],
+    rule:
+      'No secrets in source. No eval or new Function. No unsanitised HTML injection. External links that open a new tab set rel="noopener".',
+    why:
+      'These are the defects that turn a design problem into an incident.',
+    fails: ['An API key in a config file.', 'dangerouslySetInnerHTML with user input.'],
+    passes: ['A key from the environment, and sanitised content.'],
+  },
+]
+
+Object.assign(__exp, { proveRules });
+});
+__def("src/rules/hand-over.mjs", function (__req, __exp) {
+// Stage 4 · Hand over: report honestly.
+
+const handOverRules = [
+  {
+    id: 'H-01',
+    title: 'Verdict report',
+    tier: 'must',
+    scopes: ['audit', 'core'],
+    rule:
+      'End every delivery with the verdict: each MUST rule as PASS or FAIL with evidence, each REASONED rule with its one-line reason, and the overall result. A report without evidence is not a report.',
+    why:
+      "The report is where the agent's claims meet the user's ability to check them.",
+    fails: ['"All done, everything looks good."'],
+    passes: ['A table of rules with a file, a measurement, or a command behind each result.'],
+  },
+  {
+    id: 'H-02',
+    title: 'Assumptions and open questions',
+    tier: 'must',
+    scopes: ['audit', 'proof'],
+    rule:
+      'List what you assumed, what you could not verify, and what you need from the user. Every placeholder appears here.',
+    why: 'Hidden assumptions become surprises after launch.',
+    fails: ['A placeholder left in the page and not mentioned in the handover.'],
+    passes: ['"Two placeholders: logo and customer quote. Both need your input."'],
+  },
+  {
+    id: 'H-03',
+    title: 'Scope honesty',
+    tier: 'must',
+    scopes: ['audit'],
+    rule:
+      'State what was not done. Do not describe planned work as delivered.',
+    why: 'A clear no is more useful than a vague yes.',
+    fails: ['"The dashboard is complete" when the export button is a stub.'],
+    passes: ['"The dashboard is complete except export, which is not started."'],
+  },
+  {
+    id: 'H-04',
+    title: 'Scoped diff',
+    tier: 'tidy',
+    scopes: ['code'],
+    rule:
+      'No unrelated reformatting, no generated artefacts unless asked, no lockfile churn without need.',
+    why:
+      'A clean diff is the fastest way for a reviewer to trust the change.',
+    fails: ['A one-line fix that also reformats the whole file.'],
+    passes: ['Only the lines the task needs.'],
+  },
+  {
+    id: 'H-05',
+    title: 'Mode: build or audit',
+    tier: 'tidy',
+    scopes: ['audit', 'core'],
+    rule:
+      'There are two modes. In build mode, apply the rules while you work and finish with the report. In audit mode, review existing work, list numbered findings, and fix only after approval. If it is unclear which one the user wants, ask once.',
+    why:
+      'Mixing the two leads to unrequested rewrites or to silent reviews.',
+    fails: ['Rewriting a page during a review the user asked for.'],
+    passes: ['A numbered findings list, then a wait for approval.'],
+  },
+  {
+    id: 'H-06',
+    title: 'The scanner is evidence',
+    tier: 'tidy',
+    scopes: ['audit', 'core'],
+    rule:
+      'When fiai is available, run fiai scan on the files you changed and include the summary in the report. The scanner proves the mechanical rules; it does not replace judgement.',
+    why:
+      'Deterministic checks catch what a tired reviewer misses, and they are cheap to run.',
+    fails: ['A verdict that ignores a failing scan.'],
+    passes: ['"fiai scan: 0 errors, 2 warnings (src/Hero.tsx)."'],
+  },
+]
+
+Object.assign(__exp, { handOverRules });
+});
+__def("src/rules/index.mjs", function (__req, __exp) {
+const { filterRules } = __req("src/rules/filter.mjs");
+const { shapeRules } = __req("src/rules/shape.mjs");
+const { proveRules } = __req("src/rules/prove.mjs");
+const { handOverRules } = __req("src/rules/hand-over.mjs");
+const STAGES = [
+  {
+    id: 'filter',
+    name: 'Filter',
+    question: 'Does this belong here at all?',
+    summary:
+      'Remove what has no reason to exist. Invented facts, dead controls, default looks, filler text, and noise in code.',
+  },
+  {
+    id: 'shape',
+    name: 'Shape',
+    question: 'Could this belong to any product, or does it belong to this one?',
+    summary:
+      'Give the work a point of view. Direction, focus, rhythm, type, color, and voice come from the product, not from the average of everything.',
+  },
+  {
+    id: 'prove',
+    name: 'Prove',
+    question: 'Does it work, for everyone, and is it true?',
+    summary:
+      'Show that it works and that it is true. Contrast, keyboard, states, responsiveness, performance, security, and sources.',
+  },
+  {
+    id: 'hand-over',
+    name: 'Hand over',
+    question: 'Can the user check what I claim?',
+    summary:
+      'Report honestly. Verdict, evidence, reasons, assumptions, and what was not done.',
+  },
+]
+
+const TIERS = {
+  must: { label: 'MUST', meaning: 'Absolute.', effect: 'One violation is a FAIL.' },
+  reasoned: {
+    label: 'REASONED',
+    meaning: 'Allowed with a reason.',
+    effect: 'Keep it only with a one-line reason in the verdict.',
+  },
+  tidy: {
+    label: 'TIDY',
+    meaning: 'Consistency and craft.',
+    effect: 'Fix it unless you have a reason.',
+  },
+}
+
+// A rule id starts with the letter of its stage, so the letter is the stage.
+const stageLetter = { F: 'filter', S: 'shape', P: 'prove', H: 'hand-over' }
+
+const RULES = [...filterRules, ...shapeRules, ...proveRules, ...handOverRules]
+
+const byId = new Map(RULES.map((r) => [r.id, r]))
+
+function ruleById(id) {
+  return byId.get(id) || null
+}
+
+function stageOf(rule) {
+  return STAGES.find((s) => s.id === stageLetter[rule.id[0]])
+}
+
+function rulesByStage(stageId) {
+  return RULES.filter((r) => stageLetter[r.id[0]] === stageId)
+}
+
+Object.assign(__exp, { STAGES, TIERS, RULES, ruleById, stageOf, rulesByStage });
+});
+__def("src/checks/index.mjs", function (__req, __exp) {
+const { copyChecks } = __req("src/checks/copy.mjs");
+const { uiChecks } = __req("src/checks/ui.mjs");
+const { a11yChecks } = __req("src/checks/a11y.mjs");
+const { responsiveChecks, perfChecks } = __req("src/checks/resp.mjs");
+const { codeChecks } = __req("src/checks/code.mjs");
+const { proofChecks } = __req("src/checks/proof.mjs");
+const { projectChecks } = __req("src/checks/project.mjs");
+const { ruleById } = __req("src/rules/index.mjs");
+const CHECKS = [
+  ...copyChecks,
+  ...uiChecks,
+  ...a11yChecks,
+  ...responsiveChecks,
+  ...perfChecks,
+  ...codeChecks,
+  ...proofChecks,
+  ...projectChecks,
+]
+
+for (const check of CHECKS) {
+  if (!ruleById(check.rule)) throw new Error(`Check ${check.id} points at unknown rule ${check.rule}`)
+  if (!check.summary) throw new Error(`Check ${check.id} has no summary`)
+}
+
+const byId = new Map(CHECKS.map((c) => [c.id, c]))
+
+function checkById(id) {
+  return byId.get(id) || null
+}
+
+function checksForRule(ruleId) {
+  return CHECKS.filter((c) => c.rule === ruleId)
+}
+
+Object.assign(__exp, { CHECKS, checkById, checksForRule });
+});
+__def("src/core/lexer.mjs", function (__req, __exp) {
+// A small line lexer. It is not a parser: it only tells code, comments,
+// strings, markup, and visible copy apart, which is all the checks need to
+// avoid flagging a word in an identifier or a comment in a code sample.
+
+// The extension of a file name, lower-cased: ".tsx" for "Card.tsx", and an
+// empty string for a name that only starts with a dot. A file name that
+// does not end in a known extension is not scanned, so the unusual cases
+// ("a.b/c", "x.") end up in the same place.
+function extname(fileName) {
+  const dot = fileName.lastIndexOf('.')
+  return dot <= 0 ? '' : fileName.slice(dot).toLowerCase()
+}
+
+const EXT = {
+  '.js': 'clike',
+  '.mjs': 'clike',
+  '.cjs': 'clike',
+  '.jsx': 'clike',
+  '.ts': 'clike',
+  '.mts': 'clike',
+  '.cts': 'clike',
+  '.tsx': 'clike',
+  '.java': 'clike',
+  '.c': 'clike',
+  '.h': 'clike',
+  '.cpp': 'clike',
+  '.hpp': 'clike',
+  '.cs': 'clike',
+  '.go': 'clike',
+  '.rs': 'clike',
+  '.swift': 'clike',
+  '.kt': 'clike',
+  '.php': 'clike',
+  '.scala': 'clike',
+  '.dart': 'clike',
+  '.py': 'hash',
+  '.rb': 'hash',
+  '.sh': 'hash',
+  '.bash': 'hash',
+  '.zsh': 'hash',
+  '.yaml': 'hash',
+  '.yml': 'hash',
+  '.toml': 'hash',
+  '.r': 'hash',
+  '.pl': 'hash',
+  '.tf': 'hash',
+  '.html': 'markup',
+  '.htm': 'markup',
+  '.vue': 'markup',
+  '.svelte': 'markup',
+  '.xml': 'markup',
+  '.svg': 'markup',
+  '.css': 'css',
+  '.scss': 'css',
+  '.sass': 'css',
+  '.less': 'css',
+  '.md': 'markdown',
+  '.mdx': 'markdown',
+  '.txt': 'text',
+}
+
+function languageOf(fileName) {
+  const ext = extname(fileName)
+  const lang = EXT[ext]
+  if (!lang) return null
+  return {
+    lang,
+    ext,
+    jsx: ext === '.jsx' || ext === '.tsx',
+    python: ext === '.py',
+    yaml: ext === '.yaml' || ext === '.yml',
+  }
+}
+
+const COPY_ATTRS = new Set([
+  'alt',
+  'title',
+  'placeholder',
+  'aria-label',
+  'aria-description',
+  'aria-placeholder',
+  'content',
+  'label',
+  'value',
+  'summary',
+])
+
+const CLASS_CONTEXT =
+  /\b(?:class|className)\s*=\s*\{?\s*$|\b(?:cn|clsx|classNames|twMerge|cva)\s*\(\s*$/
+
+function lex(source, info) {
+  const raw = source.split(/\r?\n/)
+  const st = {
+    block: false,
+    quote: null,
+    stack: [],
+    tplId: 0,
+    classOpen: false,
+    jsx: { depth: 0, brace: 0 },
+    triple: null,
+    mdComment: false,
+    frontmatter: false,
+    fence: null,
+    mode: null,
+    sub: null,
+  }
+  const lines = []
+  for (let i = 0; i < raw.length; i++) {
+    let segments
+    switch (info.lang) {
+      case 'markdown':
+        segments = lexMarkdownLine(raw[i], st, i)
+        break
+      case 'markup':
+        segments = lexMarkupLine(raw[i], st)
+        break
+      case 'css':
+        segments = lexCssLine(raw[i], st)
+        break
+      case 'hash':
+        segments = lexHashLine(raw[i], st, info)
+        break
+      case 'text':
+        segments = [{ kind: 'text', text: raw[i], start: 0, end: raw[i].length }]
+        break
+      default:
+        segments = lexClikeLine(raw[i], st)
+        if (info.jsx) segments = mergeSegments(segments, jsxSegments(raw[i], st, segments))
+        trackClassContext(segments, st)
+    }
+    lines.push(withViews({ text: raw[i], segments }, info.lang))
+  }
+  return lines
+}
+
+// Five views of every line, each the same length as the raw line so that a
+// column in a view is a column in the file:
+//   plain     everything except comments (and, in Markdown, code)
+//   code      code only
+//   copy      visible copy only: text nodes and strings
+//   comments  comments only
+//   markup    tags and text nodes only, so that "<button>" inside a regex or
+//             a message is not mistaken for a control
+function withViews(line, lang) {
+  const n = line.text.length
+  const plain = new Array(n).fill(' ')
+  const code = new Array(n).fill(' ')
+  const copy = new Array(n).fill(' ')
+  const comments = new Array(n).fill(' ')
+  const markup = new Array(n).fill(' ')
+  const skipPlain = new Set(['comment', 'doc', 'frontmatter'])
+  if (lang === 'markdown') skipPlain.add('code')
+  for (const seg of line.segments) {
+    const fill = (target) => {
+      for (let i = seg.start; i < seg.end && i < n; i++) target[i] = line.text[i]
+    }
+    if (!skipPlain.has(seg.kind)) fill(plain)
+    if (seg.kind === 'code' || seg.kind === 'regex') fill(code)
+    if (seg.kind === 'text' || seg.kind === 'string') fill(copy)
+    if (seg.kind === 'comment' || seg.kind === 'doc') fill(comments)
+    if (seg.kind === 'markup' || seg.kind === 'text') fill(markup)
+  }
+  line.plain = plain.join('')
+  line.code = code.join('')
+  line.copy = copy.join('')
+  line.comments = comments.join('')
+  line.markup = markup.join('')
+  return line
+}
+
+function mergeSegments(a, b) {
+  if (b.length === 0) return a
+  return [...a, ...b].sort((x, y) => x.start - y.start)
+}
+
+function push(segs, line, kind, start, end) {
+  if (end > start) segs.push({ kind, text: line.slice(start, end), start, end })
+}
+
+function freshClike() {
+  return { stack: [], tplId: 0, classOpen: false }
+}
+
+// What may come before a regex literal. Without this, the quotes inside a
+// regex would be read as the start of a string and every later line would be
+// lexed as string text.
+// "<" is left out on purpose: "</" is the start of a closing JSX tag, not a
+// regex literal.
+const REGEX_BEFORE =
+  /(?:^|[=(,:[!&|?{};+\-*%~^>]|\b(?:return|typeof|case|in|of|do|else|yield|await|void|delete|instanceof|new))$/
+
+function regexAllowed(line, i) {
+  return REGEX_BEFORE.test(line.slice(0, i).replace(/\s+$/, ''))
+}
+
+// The index after the regex literal that starts at i, or -1 when it does not
+// close on this line.
+function regexEnd(line, i) {
+  let j = i + 1
+  let inClass = false
+  while (j < line.length) {
+    const c = line[j]
+    if (c === '\\') {
+      j += 2
+      continue
+    }
+    if (c === '[') inClass = true
+    else if (c === ']') inClass = false
+    else if (c === '/' && !inClass) {
+      j++
+      while (j < line.length && /[a-z]/i.test(line[j])) j++
+      return j
+    }
+    j++
+  }
+  return -1
+}
+
+// The lexer keeps a stack of contexts, so that a template literal can hold
+// code in ${...}, and that code can hold another string or template:
+//   code      top-level code, or code inside ${...} when interp is true
+//   template  inside `...`
+//   string    inside '...' or "..."; never survives the end of a line
+//   comment   inside // or /* ... */; only the block form survives a line
+// A regex literal is its own segment, so that the JSX reader can step over
+// it instead of finding a tag in /<button>/.
+function lexClikeLine(line, st) {
+  if (st.stack.length === 0) st.stack.push({ type: 'code', interp: false, depth: 0 })
+  const segs = []
+  const top = () => st.stack[st.stack.length - 1]
+  const kindNow = () => {
+    const type = top().type
+    return type === 'code' ? 'code' : type === 'comment' ? 'comment' : 'string'
+  }
+  let kind = kindNow()
+  let start = 0
+  let attrName = null
+  const close = (end) => {
+    if (end <= start) return
+    const seg = { kind, text: line.slice(start, end), start, end }
+    if (kind === 'string') {
+      const frame = top()
+      seg.class = frame.class
+      if (frame.type === 'template') seg.tpl = frame.id
+      if (attrName) seg.attr = attrName
+    }
+    segs.push(seg)
+  }
+  // Closes the current segment at `from` and starts a new one there, so the
+  // delimiter that opens the context belongs to the new segment.
+  const open = (frame, next, from) => {
+    close(from)
+    st.stack.push(frame)
+    kind = next
+    start = from
+  }
+  let i = 0
+  while (i < line.length) {
+    const c = line[i]
+    const frame = top()
+    if (frame.type === 'comment') {
+      if (!frame.block) {
+        i = line.length
+        continue
+      }
+      if (c === '*' && line[i + 1] === '/') {
+        i += 2
+        close(i)
+        st.stack.pop()
+        start = i
+        kind = kindNow()
+        continue
+      }
+      i++
+      continue
+    }
+    if (frame.type === 'string') {
+      if (c === '\\') {
+        i += 2
+        continue
+      }
+      if (c === frame.quote) {
+        i++
+        close(i)
+        st.stack.pop()
+        start = i
+        kind = kindNow()
+        attrName = null
+        continue
+      }
+      i++
+      continue
+    }
+    if (frame.type === 'template') {
+      if (c === '\\') {
+        i += 2
+        continue
+      }
+      if (c === '`') {
+        i++
+        close(i)
+        st.stack.pop()
+        start = i
+        kind = kindNow()
+        attrName = null
+        continue
+      }
+      if (c === '$' && line[i + 1] === '{') {
+        i += 2
+        close(i)
+        st.stack.push({ type: 'code', interp: true, depth: 0 })
+        start = i
+        kind = 'code'
+        continue
+      }
+      i++
+      continue
+    }
+    if (frame.interp) {
+      if (c === '{') {
+        frame.depth++
+        i++
+        continue
+      }
+      if (c === '}') {
+        if (frame.depth === 0) {
+          i++
+          close(i)
+          st.stack.pop()
+          start = i
+          kind = 'string'
+          continue
+        }
+        frame.depth--
+        i++
+        continue
+      }
+    }
+    if (c === '/' && line[i + 1] === '/') {
+      open({ type: 'comment', block: false }, 'comment', i)
+      i += 2
+      continue
+    }
+    if (c === '/' && line[i + 1] === '*') {
+      open({ type: 'comment', block: true }, 'comment', i)
+      i += 2
+      continue
+    }
+    if (c === '/' && regexAllowed(line, i)) {
+      const end = regexEnd(line, i)
+      if (end !== -1) {
+        close(i)
+        segs.push({ kind: 'regex', text: line.slice(i, end), start: i, end })
+        start = end
+        i = end
+        continue
+      }
+    }
+    if (c === '"' || c === "'" || c === '`') {
+      const before = line.slice(0, i)
+      const isClass = CLASS_CONTEXT.test(before) || st.classOpen
+      // Inside an opening tag, "title=" before the quote makes this an
+      // attribute value, as in JSX. A plain assignment is not an attribute.
+      const attr = /<[A-Za-z][^<>]*$/.test(before) ? /([A-Za-z_:][\w:.-]*)\s*=\s*$/.exec(before) : null
+      attrName = attr ? attr[1].toLowerCase() : null
+      if (c === '`') open({ type: 'template', id: ++st.tplId, class: isClass }, 'string', i)
+      else open({ type: 'string', quote: c, class: isClass }, 'string', i)
+      i++
+      continue
+    }
+    i++
+  }
+  close(line.length)
+  // A line comment ends with its line, and an unterminated quoted string is
+  // a mistake in the source rather than a string that continues below.
+  while (st.stack.length > 1) {
+    const frame = top()
+    if (frame.type === 'string' || (frame.type === 'comment' && !frame.block)) st.stack.pop()
+    else break
+  }
+  return segs
+}
+
+// A class expression can span lines, as in className={cn(\n  'a',\n  'b'\n)}.
+// The flag is carried from the line that opens it to the lines that follow.
+function trackClassContext(segments, st) {
+  const code = segments
+    .filter((s) => s.kind === 'code')
+    .map((s) => s.text)
+    .join(' ')
+  const opens = (code.match(/[{(\[]/g) || []).length - (code.match(/[})\]]/g) || []).length
+  const starts = /\b(?:class|className)\s*=\s*[{(\[]/.test(code) || /\b(?:cn|clsx|classNames|twMerge|cva)\s*\(/.test(code)
+  if (st.classOpen && (opens < 0 || (opens === 0 && !starts))) st.classOpen = false
+  if (starts && opens > 0) st.classOpen = true
+}
+
+// Tags and visible text in a JSX file.
+//
+// The element nesting is carried from line to line, so a "<" that follows
+// text inside an element is a tag ("<p>Hello <b>world</b></p>"), while a "<"
+// that follows a value in code is a comparison or a generic ("a < b",
+// "foo<Bar>(x)"). A tag has to open and close on one line to be analysed.
+function jsxSegments(line, st, segments) {
+  const state = st.jsx
+  const tags = []
+  const after = []
+  const texts = []
+  // Strings, comments, and regex literals are opaque: a "<" inside one of
+  // them is text or code, never a tag.
+  const opaque = segments.filter((s) => s.kind !== 'code' && s.kind !== 'markup' && s.kind !== 'text')
+  let brace = state.brace
+  let i = 0
+  while (i < line.length) {
+    const skip = opaque.find((s) => i >= s.start && i < s.end)
+    if (skip) {
+      i = skip.end
+      continue
+    }
+    const c = line[i]
+    if (c === '{') {
+      brace++
+      i++
+      continue
+    }
+    if (c === '}') {
+      brace = Math.max(0, brace - 1)
+      i++
+      continue
+    }
+    if (c !== '<') {
+      i++
+      continue
+    }
+    if (line.startsWith('<>', i)) {
+      state.depth++
+      i += 2
+      continue
+    }
+    if (line.startsWith('</>', i)) {
+      state.depth = Math.max(0, state.depth - 1)
+      i += 3
+      continue
+    }
+    const m = /^<(\/?)([A-Za-z][\w.:-]*)/.exec(line.slice(i))
+    if (!m) {
+      i++
+      continue
+    }
+    const closing = m[1] === '/'
+    if (!closing && (state.depth === 0 || brace > 0)) {
+      const before = line.slice(0, i).replace(/\s+$/, '')
+      if (before && /[\p{L}\p{N}_$)\]]$/u.test(before)) {
+        i++
+        continue
+      }
+    }
+    let j = i + m[0].length
+    let depth = 0
+    let quote = null
+    let closed = false
+    while (j < line.length) {
+      const ch = line[j]
+      if (quote) {
+        if (ch === '\\') {
+          j += 2
+          continue
+        }
+        if (ch === quote) quote = null
+        j++
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch
+        j++
+        continue
+      }
+      if (ch === '{') depth++
+      else if (ch === '}') depth--
+      else if (ch === '>' && depth <= 0) {
+        j++
+        closed = true
+        break
+      }
+      j++
+    }
+    if (!closed) {
+      i++
+      continue
+    }
+    const text = line.slice(i, j)
+    tags.push({ kind: 'markup', text, start: i, end: j })
+    if (closing) state.depth = Math.max(0, state.depth - 1)
+    else if (!/\/\s*>$/.test(text)) state.depth++
+    after.push({ depth: state.depth, brace })
+    i = j
+  }
+  // Text between two tags, when it is inside an element and not inside an
+  // expression container.
+  for (let k = 0; k + 1 < tags.length; k++) {
+    if (after[k].depth === 0 || after[k].brace > 0) continue
+    const start = tags[k].end
+    const end = tags[k + 1].start
+    if (end <= start) continue
+    const text = line.slice(start, end)
+    const plain = text.replace(/&[a-z#0-9]+;/gi, ' ')
+    if (!/\p{L}/u.test(plain) || /[{}<>;|&=]/.test(plain)) continue
+    texts.push({ kind: 'text', text, start, end })
+  }
+  // A line with no tags, inside an element and outside an expression, is
+  // text: the paragraph of a <p> that sits on its own line.
+  if (tags.length === 0 && state.depth > 0 && brace === 0) {
+    const trimmed = line.trim()
+    if (trimmed && /\p{L}/u.test(trimmed) && !/[{}<>;|&=]/.test(trimmed)) {
+      const start = line.indexOf(trimmed)
+      texts.push({ kind: 'text', text: trimmed, start, end: start + trimmed.length })
+    }
+  }
+  state.brace = state.depth > 0 ? brace : 0
+  return [...tags, ...texts]
+}
+
+function lexHashLine(line, st, info) {
+  const segs = []
+  let i = 0
+  let segStart = 0
+  let kind = st.triple ? 'doc' : 'code'
+  while (i < line.length) {
+    const c = line[i]
+    if (kind === 'doc') {
+      if (line.startsWith(st.triple, i)) {
+        i += 3
+        push(segs, line, 'doc', segStart, i)
+        segStart = i
+        kind = 'code'
+        st.triple = null
+        continue
+      }
+      i++
+      continue
+    }
+    if (kind === 'string') {
+      const q = st.quote
+      if (c === '\\') {
+        i += 2
+        continue
+      }
+      if (c === q) {
+        i++
+        push(segs, line, 'string', segStart, i)
+        segStart = i
+        kind = 'code'
+        st.quote = null
+        continue
+      }
+      i++
+      continue
+    }
+    if (c === '#' && (!info.yaml || i === 0 || /\s/.test(line[i - 1]))) {
+      push(segs, line, 'code', segStart, i)
+      segStart = i
+      kind = 'comment'
+      i = line.length
+      continue
+    }
+    if (c === '"' || c === "'") {
+      if (info.python && line.slice(i, i + 3) === c + c + c) {
+        push(segs, line, 'code', segStart, i)
+        segStart = i
+        kind = 'doc'
+        st.triple = c + c + c
+        i += 3
+        continue
+      }
+      push(segs, line, 'code', segStart, i)
+      segStart = i
+      kind = 'string'
+      st.quote = c
+      i++
+      continue
+    }
+    i++
+  }
+  if (kind === 'string') st.quote = null
+  push(segs, line, kind, segStart, line.length)
+  return segs
+}
+
+function lexCssLine(line, st) {
+  const segs = []
+  let i = 0
+  let segStart = 0
+  let kind = st.block ? 'comment' : 'code'
+  while (i < line.length) {
+    const c = line[i]
+    if (kind === 'comment') {
+      const end = line.indexOf('*/', i)
+      if (end === -1) {
+        i = line.length
+        break
+      }
+      i = end + 2
+      push(segs, line, 'comment', segStart, i)
+      segStart = i
+      kind = 'code'
+      st.block = false
+      continue
+    }
+    if (c === '/' && line[i + 1] === '*') {
+      push(segs, line, 'code', segStart, i)
+      segStart = i
+      kind = 'comment'
+      st.block = true
+      i += 2
+      continue
+    }
+    if (c === '"' || c === "'") {
+      const q = c
+      i++
+      while (i < line.length && line[i] !== q) {
+        if (line[i] === '\\') i++
+        i++
+      }
+      i++
+      continue
+    }
+    i++
+  }
+  push(segs, line, kind, segStart, line.length)
+  return segs
+}
+
+function lexMarkupLine(line, st) {
+  if (st.mode) {
+    const close = st.mode === 'script' ? /<\/script\s*>/i : /<\/style\s*>/i
+    const m = close.exec(line)
+    if (!m) {
+      return st.mode === 'script' ? lexClikeLine(line, st.sub) : lexCssLine(line, st.sub)
+    }
+    const head = line.slice(0, m.index)
+    const headSegs = st.mode === 'script' ? lexClikeLine(head, st.sub) : lexCssLine(head, st.sub)
+    st.mode = null
+    return [...headSegs, ...lexMarkupLine(line.slice(m.index), st)]
+  }
+  const segs = []
+  let i = 0
+  let segStart = 0
+  let kind = st.block ? 'comment' : st.inTag ? 'markup' : 'text'
+  let tagStart = 0
+  while (i < line.length) {
+    if (kind === 'comment') {
+      const end = line.indexOf('-->', i)
+      if (end === -1) {
+        i = line.length
+        break
+      }
+      i = end + 3
+      push(segs, line, 'comment', segStart, i)
+      segStart = i
+      kind = 'text'
+      st.block = false
+      continue
+    }
+    if (kind === 'markup') {
+      const c = line[i]
+      if (c === '"' || c === "'") {
+        const q = c
+        i++
+        while (i < line.length && line[i] !== q) i++
+        i++
+        continue
+      }
+      if (c === '>') {
+        i++
+        push(segs, line, 'markup', segStart, i)
+        const tag = line.slice(tagStart, i)
+        const open = /^<\s*(script|style)\b/i.exec(tag)
+        if (open && !/\/\s*>$/.test(tag)) {
+          st.mode = open[1].toLowerCase()
+          st.sub = st.mode === 'script' ? freshClike() : { block: false }
+        } else if (/^<\s*\/(?:script|style)\s*>$/i.test(tag)) {
+          // The element opened and closed on one line, so no mode is left over.
+          st.mode = null
+        }
+        segStart = i
+        kind = 'text'
+        st.inTag = false
+        continue
+      }
+      i++
+      continue
+    }
+    if (line.startsWith('<!--', i)) {
+      push(segs, line, 'text', segStart, i)
+      segStart = i
+      kind = 'comment'
+      st.block = true
+      i += 4
+      continue
+    }
+    if (line[i] === '<') {
+      push(segs, line, 'text', segStart, i)
+      segStart = i
+      tagStart = i
+      kind = 'markup'
+      st.inTag = true
+      i++
+      continue
+    }
+    i++
+  }
+  push(segs, line, kind, segStart, line.length)
+  return withAttributes(segs)
+}
+
+function withAttributes(segs) {
+  const out = []
+  for (const seg of segs) {
+    out.push(seg)
+    if (seg.kind !== 'markup') continue
+    const re = /([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+    let m
+    while ((m = re.exec(seg.text))) {
+      const value = m[2] !== undefined ? m[2] : m[3]
+      if (!value) continue
+      const name = m[1].toLowerCase()
+      const start = seg.start + m.index + m[0].lastIndexOf(value)
+      out.push({
+        kind: COPY_ATTRS.has(name) ? 'string' : 'attr',
+        attr: name,
+        text: value,
+        start,
+        end: start + value.length,
+      })
+    }
+  }
+  return out.sort((a, b) => a.start - b.start)
+}
+
+function lexMarkdownLine(line, st, index) {
+  if (index === 0 && /^---\s*$/.test(line)) {
+    st.frontmatter = true
+    return [{ kind: 'frontmatter', text: line, start: 0, end: line.length }]
+  }
+  if (st.frontmatter) {
+    if (/^(---|\.\.\.)\s*$/.test(line)) st.frontmatter = false
+    return [{ kind: 'frontmatter', text: line, start: 0, end: line.length }]
+  }
+  const fence = /^\s{0,3}(`{3,}|~{3,})/.exec(line)
+  if (st.fence) {
+    if (fence && fence[1][0] === st.fence[0] && fence[1].length >= st.fence.length) st.fence = null
+    return [{ kind: 'code', text: line, start: 0, end: line.length }]
+  }
+  if (fence) {
+    st.fence = fence[1]
+    return [{ kind: 'code', text: line, start: 0, end: line.length }]
+  }
+  const segs = []
+  let i = 0
+  let segStart = 0
+  let kind = st.mdComment ? 'comment' : 'text'
+  while (i < line.length) {
+    if (kind === 'comment') {
+      const end = line.indexOf('-->', i)
+      if (end === -1) {
+        i = line.length
+        break
+      }
+      push(segs, line, 'comment', segStart, end + 3)
+      i = end + 3
+      segStart = i
+      kind = 'text'
+      st.mdComment = false
+      continue
+    }
+    const c = line[i]
+    if (c === '`') {
+      let n = 0
+      while (line[i + n] === '`') n++
+      const close = line.indexOf('`'.repeat(n), i + n)
+      if (close !== -1) {
+        push(segs, line, 'text', segStart, i)
+        push(segs, line, 'code', i, close + n)
+        i = close + n
+        segStart = i
+        continue
+      }
+      i += n
+      continue
+    }
+    if (line.startsWith('<!--', i)) {
+      push(segs, line, 'text', segStart, i)
+      segStart = i
+      kind = 'comment'
+      st.mdComment = true
+      i += 4
+      continue
+    }
+    if (c === ']' && line[i + 1] === '(') {
+      let j = i + 2
+      let depth = 1
+      while (j < line.length && depth > 0) {
+        if (line[j] === '(') depth++
+        else if (line[j] === ')') depth--
+        j++
+      }
+      push(segs, line, 'text', segStart, i + 1)
+      push(segs, line, 'code', i + 1, j)
+      i = j
+      segStart = i
+      continue
+    }
+    if (c === '<' && /[A-Za-z/!]/.test(line[i + 1] || '')) {
+      const close = line.indexOf('>', i + 1)
+      if (close !== -1) {
+        push(segs, line, 'text', segStart, i)
+        push(segs, line, 'markup', i, close + 1)
+        i = close + 1
+        segStart = i
+        continue
+      }
+    }
+    i++
+  }
+  push(segs, line, kind, segStart, line.length)
+  return segs
+}
+
+Object.assign(__exp, { languageOf, lex });
+});
+__def("src/core/context.mjs", function (__req, __exp) {
+const { lex } = __req("src/core/lexer.mjs");
+const { parseCss } = __req("src/core/css.mjs");
+const MAX_PER_CHECK = 40
+
+// One scanning context per file. Checks read the line views, push findings,
+// and never touch the file system.
+function createContext({ abs, rel, source, info, config, ledger, direction, project, lexicon }) {
+  const lines = lex(source, info)
+  const ctx = {
+    abs,
+    rel,
+    source,
+    info,
+    lang: info.lang,
+    ext: info.ext,
+    lines,
+    config,
+    ledger,
+    direction,
+    project,
+    lexicon,
+    findings: [],
+    current: null,
+    severity: 'warning',
+    counts: new Map(),
+    blocks: info.lang === 'css' ? parseCss(lines) : null,
+    classValues: collectClassValues(lines),
+    ignores: buildIgnores(lines),
+    _plainAll: null,
+    _copyAll: null,
+    _codeAll: null,
+    _markupAll: null,
+    plainAll() {
+      this._plainAll ??= lines.map((l) => l.plain).join('\n')
+      return this._plainAll
+    },
+    copyAll() {
+      this._copyAll ??= lines.map((l) => l.copy).join('\n')
+      return this._copyAll
+    },
+    codeAll() {
+      this._codeAll ??= lines.map((l) => l.code).join('\n')
+      return this._codeAll
+    },
+    markupAll() {
+      this._markupAll ??= lines.map((l) => l.markup).join('\n')
+      return this._markupAll
+    },
+    isIgnored(checkId, lineIdx) {
+      const rule = this.ignores[lineIdx]
+      if (!rule) return false
+      return rule === '*' || rule.has(checkId)
+    },
+    add(f) {
+      const check = ctx.current
+      if (!check) throw new Error('ctx.add called outside a check')
+      const severity = f.severity || ctx.severity
+      if (severity === 'off') return
+      const lineIdx = f.line ?? 0
+      if (ctx.isIgnored(check.id, lineIdx)) return
+      const seen = ctx.counts.get(check.id) || 0
+      if (seen >= MAX_PER_CHECK) return
+      ctx.counts.set(check.id, seen + 1)
+      const line = ctx.lines[lineIdx]
+      const col = (f.col ?? 0) + 1
+      const finding = {
+        check: check.id,
+        rule: check.rule,
+        group: check.group,
+        severity,
+        message: f.message,
+        file: ctx.rel,
+        line: lineIdx + 1,
+        col,
+        excerpt: f.excerpt ?? trimExcerpt(line ? line.text : ''),
+      }
+      if (f.endCol != null) finding.endCol = f.endCol + 1
+      if (f.hint) finding.hint = f.hint
+      if (f.fix) finding.fix = f.fix
+      ctx.findings.push(finding)
+    },
+  }
+  return ctx
+}
+
+// A context for checks that look at the whole project rather than one file.
+function createProjectContext({ root, config, ledger, direction, project, contexts }) {
+  return {
+    root,
+    config,
+    ledger,
+    direction,
+    project,
+    contexts,
+    findings: [],
+    current: null,
+    severity: 'warning',
+    counts: new Map(),
+    add(f) {
+      const check = this.current
+      if (!check) throw new Error('ctx.add called outside a check')
+      const severity = f.severity || this.severity
+      if (severity === 'off') return
+      const seen = this.counts.get(check.id) || 0
+      if (seen >= MAX_PER_CHECK) return
+      this.counts.set(check.id, seen + 1)
+      this.findings.push({
+        check: check.id,
+        rule: check.rule,
+        group: check.group,
+        severity,
+        message: f.message,
+        file: f.file || config.direction,
+        line: f.line || 1,
+        col: 1,
+        excerpt: f.excerpt || '',
+        hint: f.hint,
+      })
+    },
+  }
+}
+
+function trimExcerpt(s, max = 160) {
+  const t = s.trim()
+  return t.length > max ? t.slice(0, max - 1) + '…' : t
+}
+
+// Class attribute values, with the line and column of the value. A template
+// literal that spans lines is joined into one value.
+function collectClassValues(lines) {
+  const out = []
+  const templates = new Map()
+  for (let i = 0; i < lines.length; i++) {
+    for (const seg of lines[i].segments) {
+      const isAttr = (seg.kind === 'attr' || seg.kind === 'string') && (seg.attr === 'class' || seg.attr === 'classname')
+      const isClass = isAttr || (seg.kind === 'string' && seg.class)
+      if (!isClass) continue
+      if (seg.tpl) {
+        const open = templates.get(seg.tpl)
+        if (open) open.text += ' ' + seg.text
+        else templates.set(seg.tpl, { text: seg.text, line: i, col: seg.start })
+        continue
+      }
+      const { text, col } = unquote(seg.text, seg.start)
+      out.push({ text, line: i, col })
+    }
+  }
+  for (const t of templates.values()) {
+    const { text, col } = unquote(t.text, t.col)
+    out.push({ ...t, text, col })
+  }
+  return out.sort((a, b) => a.line - b.line || a.col - b.col)
+}
+
+// A string segment carries its quotes. A class value is the text between
+// them, and its column moves past the opening quote.
+function unquote(text, start) {
+  let s = text
+  let col = start
+  if (s.length && /['"`]/.test(s[0])) {
+    s = s.slice(1)
+    col += 1
+  }
+  if (s.length && /['"`]/.test(s[s.length - 1])) s = s.slice(0, -1)
+  return { text: s, col }
+}
+
+// Inline suppression. A comment that contains
+//   fiai-ignore                 silences every check on its line
+//   fiai-ignore check/a, check/b silences the named checks on its line
+//   fiai-ignore-next-line ...   does the same for the following line
+function buildIgnores(lines) {
+  const ignores = new Array(lines.length).fill(null)
+  const directive = (i) => {
+    const line = lines[i]
+    if (!line) return null
+    for (const seg of line.segments) {
+      if (seg.kind !== 'comment' && seg.kind !== 'doc') continue
+      const m = /fiai-ignore(-next-line)?\b(.*)/.exec(seg.text)
+      if (!m) continue
+      const list = m[2].replace(/(-->|\*\/).*$/, '').trim()
+      return { next: Boolean(m[1]), all: list === '', ids: list ? list.split(/[\s,]+/) : [] }
+    }
+    return null
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const d = directive(i)
+    if (!d) continue
+    const target = d.next ? i + 1 : i
+    if (target >= lines.length) continue
+    if (d.all) {
+      ignores[target] = '*'
+    } else if (ignores[target] !== '*') {
+      const set = ignores[target] || new Set()
+      for (const id of d.ids) set.add(id)
+      ignores[target] = set
+    }
+  }
+  return ignores
+}
+
+Object.assign(__exp, { createContext, createProjectContext });
+});
+__def("src/core/defaults.mjs", function (__req, __exp) {
+// The pure part of the configuration: the defaults, the profiles, and the
+// rule that turns a check into a severity. Nothing here touches the file
+// system, so the browser playground can load it too.
+
+const SEVERITIES = ['off', 'info', 'warning', 'error']
+const GROUPS = ['copy', 'ui', 'a11y', 'resp', 'perf', 'code', 'proof', 'project']
+
+const PROFILES = {
+  product: { groups: GROUPS, description: 'Interfaces, copy, and code.' },
+  docs: { groups: ['copy', 'code', 'proof'], description: 'Prose and documentation.' },
+  library: { groups: ['code', 'proof'], description: 'Source code with no interface.' },
+}
+
+const DEFAULT_EXCLUDE = [
+  '**/node_modules/**',
+  '**/.git/**',
+  '**/dist/**',
+  '**/build/**',
+  '**/out/**',
+  '**/coverage/**',
+  '**/.next/**',
+  '**/.nuxt/**',
+  '**/.svelte-kit/**',
+  '**/.turbo/**',
+  '**/.cache/**',
+  '**/vendor/**',
+  '**/target/**',
+  '**/__pycache__/**',
+  '**/.venv/**',
+  '**/venv/**',
+  '**/*.min.*',
+  '**/*.map',
+  '**/package-lock.json',
+  '**/pnpm-lock.yaml',
+  '**/yarn.lock',
+  '**/.fiai/**',
+]
+
+function defaultConfig() {
+  return {
+    $schema: './schema/fiai.config.schema.json',
+    profile: 'product',
+    direction: 'fiai.direction.md',
+    evidence: 'fiai.evidence.json',
+    include: ['**/*'],
+    exclude: [...DEFAULT_EXCLUDE],
+    maxFileBytes: 512 * 1024,
+    severities: {},
+    disable: [],
+    lexicon: { extra: [], allow: [], capsAllow: [], packs: [] },
+    palette: { allow: [] },
+    gate: { failOn: 'error', maxWarnings: null },
+    baseline: '.fiai/baseline.json',
+    cache: false,
+  }
+}
+
+// The severity a check runs at, after profile and config are applied.
+function resolveSeverity(check, config) {
+  if (!PROFILES[config.profile].groups.includes(check.group)) return 'off'
+  let severity = check.severity
+  if (config.severities[check.id]) severity = config.severities[check.id]
+  if (config.disable.includes(check.id)) severity = 'off'
+  return severity
+}
+
+function severityRank(severity) {
+  return SEVERITIES.indexOf(severity)
+}
+
+Object.assign(__exp, { SEVERITIES, GROUPS, PROFILES, DEFAULT_EXCLUDE, defaultConfig, resolveSeverity, severityRank });
+});
+__def("src/core/frontmatter.mjs", function (__req, __exp) {
+// A small YAML reader for the front matter of a direction file: nested maps,
+// lists of scalars, and lists of maps. It is not a general YAML
+// implementation.
+
+function parseSimpleYaml(src) {
+  const root = {}
+  const stack = [{ indent: -1, container: root, key: null, parent: null }]
+  for (const raw of src.split(/\r?\n/)) {
+    const line = stripComment(raw)
+    if (!line.trim()) continue
+    const indent = line.length - line.trimStart().length
+    const t = line.trim()
+    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) {
+      const top = stack[stack.length - 1]
+      const emptyMap = !Array.isArray(top.container) && Object.keys(top.container).length === 0
+      if (t.startsWith('- ') && emptyMap) break
+      stack.pop()
+    }
+    const top = stack[stack.length - 1]
+    if (t.startsWith('- ')) {
+      if (!Array.isArray(top.container)) {
+        const arr = []
+        if (top.parent) top.parent[top.key] = arr
+        top.container = arr
+      }
+      const item = t.slice(2).trim()
+      const pair = /^([^:]+):\s*(.*)$/.exec(item)
+      if (pair) {
+        const obj = {}
+        top.container.push(obj)
+        const key = pair[1].trim()
+        const value = pair[2].trim()
+        if (value) obj[key] = scalar(value)
+        else {
+          const child = {}
+          obj[key] = child
+          stack.push({ indent: indent + 2, container: child, key, parent: obj })
+        }
+        // Keys on the lines after "- name: ..." belong to this item.
+        stack.push({ indent, container: obj, key: null, parent: top.container })
+      } else {
+        top.container.push(scalar(item))
+      }
+      continue
+    }
+    const m = /^([^:]+):\s*(.*)$/.exec(t)
+    if (!m) continue
+    const key = m[1].trim()
+    const value = m[2].trim()
+    if (Array.isArray(top.container)) continue
+    if (value) {
+      top.container[key] = scalar(value)
+    } else {
+      const child = {}
+      top.container[key] = child
+      stack.push({ indent, container: child, key, parent: top.container })
+    }
+  }
+  return root
+}
+
+// A # starts a comment at the start of a line or after a value. It does not
+// start one right after a colon or a comma, so `accent: #c2410c` survives.
+function stripComment(line) {
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] !== '#') continue
+    if (i > 0 && !/\s/.test(line[i - 1])) continue
+    const before = line.slice(0, i).trimEnd()
+    if (before.endsWith(':') || before.endsWith(',')) continue
+    return line.slice(0, i)
+  }
+  return line
+}
+
+function scalar(v) {
+  const s = v.trim()
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    return s.slice(1, -1)
+  }
+  if (s === 'true') return true
+  if (s === 'false') return false
+  if (s === 'null' || s === '~') return null
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s)
+  return s
+}
+
+Object.assign(__exp, { parseSimpleYaml });
+});
+__def("src/core/direction-data.mjs", function (__req, __exp) {
+// The direction file as data. A product's point of view is Markdown with
+// YAML front matter; only the front matter is read here, and only as data.
+
+const { parseColor, toHex } = __req("src/core/color.mjs");
+const { parseSimpleYaml } = __req("src/core/frontmatter.mjs");
+function buildDirection(src, file = 'fiai.direction.md') {
+  const result = {
+    path: file,
+    exists: true,
+    data: {},
+    palette: new Set(),
+    types: new Set(),
+    language: null,
+    voice: null,
+  }
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src)
+  if (!m) return result
+  const data = parseSimpleYaml(m[1])
+  result.data = data
+  if (data.palette && typeof data.palette === 'object') {
+    for (const value of Object.values(data.palette)) {
+      if (typeof value !== 'string') continue
+      const c = parseColor(value)
+      if (c) result.palette.add(toHex(c))
+    }
+  }
+  if (data.type && typeof data.type === 'object') {
+    for (const value of Object.values(data.type)) {
+      if (typeof value === 'string') result.types.add(value.trim().toLowerCase())
+    }
+  }
+  if (typeof data.language === 'string') result.language = data.language.toLowerCase()
+  if (typeof data.voice === 'string') result.voice = data.voice
+  return result
+}
+
+Object.assign(__exp, { buildDirection });
+});
+__def("src/core/empty.mjs", function (__req, __exp) {
+// The empty inputs for scanning a string: no ledger, no direction, no
+// project. Nothing here touches the file system.
+
+const { EMPTY_LEDGER } = __req("src/core/ledger.mjs");
+
+function emptyLedger() {
+  return { path: 'fiai.evidence.json', exists: false, valid: true, errors: [], facts: [], claims: [], testimonials: [], matchers: [], numbers: new Set() }
+}
+
+function emptyDirection() {
+  return { path: 'fiai.direction.md', exists: false, data: {}, palette: new Set(), types: new Set(), language: null, voice: null }
+}
+
+function emptyProject() {
+  return {
+    cssVars: new Map(),
+    palette: new Set(),
+    hasPalette: false,
+    hasUi: false,
+    hasAnimation: false,
+    hasReducedMotion: false,
+    animationFile: null,
+  }
+}
+
+Object.assign(__exp, { emptyLedger, emptyDirection, emptyProject, EMPTY_LEDGER });
+});
+__def("src/lexicon/en.json", function (__req, __exp) {
+__exp.default = {
+  "strong": [
+    "revolutionary",
+    "revolutionize",
+    "next-generation",
+    "next-gen",
+    "cutting-edge",
+    "bleeding-edge",
+    "game-changing",
+    "game changer",
+    "supercharge",
+    "unleash",
+    "elevate",
+    "empower",
+    "delve",
+    "tapestry",
+    "testament to",
+    "synergy",
+    "synergize",
+    "paradigm shift",
+    "best-in-class",
+    "world-class",
+    "state-of-the-art",
+    "one-stop",
+    "transformative",
+    "unparalleled",
+    "unprecedented",
+    "skyrocket",
+    "effortless",
+    "frictionless",
+    "pioneering",
+    "groundbreaking",
+    "disruptive",
+    "reimagine",
+    "redefine",
+    "ultimate",
+    "perfect solution",
+    "ai-powered",
+    "seamless",
+    "seamlessly",
+    "unlock the power",
+    "unlock your potential",
+    "future-proof",
+    "next level",
+    "best of breed",
+    "trusted by thousands",
+    "join thousands"
+  ],
+  "soft": [
+    "robust",
+    "intuitive",
+    "user-friendly",
+    "magic",
+    "leverage",
+    "holistic",
+    "streamline",
+    "innovative",
+    "scalable",
+    "powerful",
+    "flexible",
+    "dynamic",
+    "comprehensive",
+    "bespoke",
+    "curated",
+    "ecosystem"
+  ],
+  "cta": [
+    "get started",
+    "get started now",
+    "learn more",
+    "learn more now",
+    "try now",
+    "try it now",
+    "explore",
+    "explore more",
+    "discover",
+    "discover more",
+    "read more",
+    "find out more",
+    "click here",
+    "sign up now",
+    "join now",
+    "start now",
+    "see more",
+    "view more"
+  ],
+  "vague": [
+    "a wide range of",
+    "a variety of",
+    "numerous",
+    "countless",
+    "a myriad of",
+    "a number of",
+    "a plethora of",
+    "various"
+  ],
+  "chatbot": [
+    "certainly!",
+    "great question",
+    "i hope this helps",
+    "let me know if you",
+    "i'd be happy to",
+    "in conclusion",
+    "it's important to note",
+    "it's worth noting",
+    "delve into",
+    "i understand that",
+    "thank you for asking"
+  ],
+  "claims": [
+    "soc 2",
+    "soc2",
+    "iso 27001",
+    "iso 9001",
+    "gdpr compliant",
+    "gdpr-ready",
+    "hipaa",
+    "pci dss",
+    "award-winning",
+    "best in class",
+    "industry-leading",
+    "market-leading",
+    "#1",
+    "number one",
+    "trusted by",
+    "used by",
+    "loved by",
+    "enterprise-grade",
+    "bank-grade",
+    "military-grade",
+    "100% secure",
+    "100% safe",
+    "risk-free",
+    "guaranteed",
+    "certified",
+    "officially licensed",
+    "featured in",
+    "as seen on",
+    "backed by"
+  ],
+  "names": [
+    "john doe",
+    "jane doe",
+    "john smith",
+    "jane smith",
+    "acme",
+    "foo corp",
+    "bar inc",
+    "test user",
+    "example ltd",
+    "foo bar",
+    "user one"
+  ]
+};
+});
+__def("src/lexicon/caps.json", function (__req, __exp) {
+__exp.default = [
+  "PASS",
+  "FAIL",
+  "MUST",
+  "REASONED",
+  "TIDY",
+  "FIAI",
+  "FIAI",
+  "SKILL",
+  "SKILLS",
+  "README",
+  "LICENSE",
+  "CREDITS",
+  "NOTICE",
+  "VERSION",
+  "CHANGELOG",
+  "CONTRIBUTING",
+  "SECURITY",
+  "ROADMAP",
+  "TODO",
+  "TBD",
+  "FIXME",
+  "HACK",
+  "NOTE",
+  "WARNING",
+  "ERROR",
+  "INFO",
+  "DEBUG",
+  "TRUE",
+  "FALSE",
+  "NULL",
+  "VOID",
+  "SELF",
+  "THIS",
+  "SUPER",
+  "HTML",
+  "CSS",
+  "SCSS",
+  "JSON",
+  "SARIF",
+  "XML",
+  "YAML",
+  "TOML",
+  "CSV",
+  "TSV",
+  "PDF",
+  "PNG",
+  "JPG",
+  "JPEG",
+  "GIF",
+  "SVG",
+  "WEBP",
+  "AVIF",
+  "MP3",
+  "MP4",
+  "HTTP",
+  "HTTPS",
+  "REST",
+  "GRAPHQL",
+  "CORS",
+  "CSRF",
+  "XSS",
+  "SQL",
+  "JWT",
+  "OAUTH",
+  "SSO",
+  "MFA",
+  "OTP",
+  "SMS",
+  "EMAIL",
+  "SMTP",
+  "DNS",
+  "TCP",
+  "UDP",
+  "TLS",
+  "SSL",
+  "SSH",
+  "URL",
+  "URI",
+  "UUID",
+  "GUID",
+  "API",
+  "SDK",
+  "CLI",
+  "GUI",
+  "IDE",
+  "GIT",
+  "NPM",
+  "NPX",
+  "YARN",
+  "PNPM",
+  "NODE",
+  "BUN",
+  "DENO",
+  "AWS",
+  "GCP",
+  "AZURE",
+  "VERCEL",
+  "NETLIFY",
+  "HEROKU",
+  "DOCKER",
+  "KUBERNETES",
+  "K8S",
+  "TERRAFORM",
+  "GITHUB",
+  "GITLAB",
+  "JIRA",
+  "SLACK",
+  "DISCORD",
+  "AI",
+  "UI",
+  "UX",
+  "ML",
+  "LLM",
+  "GPT",
+  "NLP",
+  "OCR",
+  "ASR",
+  "TTS",
+  "RAG",
+  "RLHF",
+  "AGI",
+  "WCAG",
+  "ARIA",
+  "LCP",
+  "CLS",
+  "INP",
+  "TTFB",
+  "SEO",
+  "SEM",
+  "PPC",
+  "CTR",
+  "ROI",
+  "KPI",
+  "OKR",
+  "SLA",
+  "GDPR",
+  "SOC",
+  "ISO",
+  "PCI",
+  "HIPAA",
+  "B2B",
+  "B2C",
+  "SaaS",
+  "CRM",
+  "ERP",
+  "HR",
+  "QA",
+  "QC",
+  "PR",
+  "IT",
+  "OT",
+  "IoT",
+  "AR",
+  "VR",
+  "XR",
+  "PT",
+  "CV",
+  "TB",
+  "UD",
+  "BPJS",
+  "SAR"
+];
+});
+__def("src/lexicon/index.mjs", function (__req, __exp) {
+// The word lists for the copy checks, in English. A project adds its own
+// words through `lexicon.extra`, `lexicon.allow`, and `lexicon.packs` in the
+// config. The lists are imported as data so that the browser playground can
+// load them without a file system.
+
+const DATA = __req("src/lexicon/en.json").default;
+const CAPS = __req("src/lexicon/caps.json").default;
+const { phraseRe } = __req("src/core/text.mjs");
+function buildLexicon(config) {
+  const allow = new Set((config.lexicon.allow || []).map((s) => String(s).toLowerCase()))
+  // Packs are loaded by loadConfig; a config built by hand has none.
+  const packs = Array.isArray(config.lexicon._packs) ? config.lexicon._packs.map((pack) => pack.data) : []
+  const pick = (key) => {
+    const all = [DATA[key] || [], ...packs.map((pack) => pack[key] || [])].flat()
+    return [...new Set(all.map((s) => String(s).toLowerCase()))].filter((s) => !allow.has(s))
+  }
+  const strong = pick('strong')
+  const soft = pick('soft')
+  for (const extra of config.lexicon.extra || []) {
+    const s = String(extra).toLowerCase()
+    if (s && !allow.has(s)) strong.push(s)
+  }
+  const capsAllow = new Set(CAPS)
+  for (const pack of packs) for (const word of pack.caps || []) capsAllow.add(String(word).toUpperCase())
+  for (const word of config.lexicon.capsAllow || []) capsAllow.add(String(word).toUpperCase())
+  return {
+    strong,
+    soft,
+    strongRe: phraseRe(strong),
+    softRe: phraseRe(soft),
+    ctaRe: phraseRe(pick('cta')),
+    vagueRe: phraseRe(pick('vague')),
+    chatbotRe: phraseRe(pick('chatbot')),
+    claimRe: phraseRe(pick('claims')),
+    nameRe: phraseRe(pick('names')),
+    capsAllow,
+  }
+}
+
+Object.assign(__exp, { buildLexicon });
+});
+__def("src/playground/samples.mjs", function (__req, __exp) {
+// The sample files the playground starts from. They are bad on purpose: each
+// one shows a different group of checks.
+
+const SAMPLES = [
+  {
+    name: 'Landing page',
+    file: 'index.html',
+    source: `<!doctype html>
+<html lang="en">
+<head>
+  <title>Northwind Freight</title>
+</head>
+<body>
+  <section class="hero bg-gradient-to-r from-indigo-500 to-purple-600">
+    <h1>Revolutionary shipping 🚀</h1>
+    <p>Seamless logistics — for teams of all sizes.</p>
+    <a href="#" class="rounded-full">Get Started</a>
+    <img src="truck.png" />
+  </section>
+  <section>
+    <h2>Trusted by 10,000 customers</h2>
+    <blockquote>It saved us hours.</blockquote>
+  </section>
+</body>
+</html>
+`,
+  },
+  {
+    name: 'Component',
+    file: 'Card.tsx',
+    source: `export function InvoiceCard({ invoice, onPay }) {
+  return (
+    <div className="card p-4 shadow" onClick={onPay}>
+      <h3>Invoice {invoice.number}</h3>
+      <p className="text-gray-400 bg-white">Due soon</p>
+      <button className="bg-indigo-600 text-white">Pay</button>
+    </div>
+  )
+}
+`,
+  },
+  {
+    name: 'Styles',
+    file: 'styles.css',
+    source: `.hero {
+  height: 100vh;
+  background: linear-gradient(90deg, #6366f1, #a855f7);
+  font-family: Inter, sans-serif;
+}
+
+.card {
+  width: 1200px;
+  font-size: 12px;
+  animation: spin 2s infinite;
+}
+`,
+  },
+  {
+    name: 'Readme',
+    file: 'README.md',
+    source: `# Project
+
+Certainly! Here is the plan. This revolutionary tool is a seamless way to
+empower your team — it is game-changing.
+
+## Get Started
+
+TODO: write the docs.
+`,
+  },
+]
+
+Object.assign(__exp, { SAMPLES });
+});
+__def("src/browser.mjs", function (__req, __exp) {
+// The scanner without the file system, for the browser playground. It scans
+// one string and returns the findings. There is no project, so the checks
+// that look at a whole project do not run.
+
+const { CHECKS } = __req("src/checks/index.mjs");
+const { createContext } = __req("src/core/context.mjs");
+const { defaultConfig, resolveSeverity } = __req("src/core/defaults.mjs");
+const { buildDirection } = __req("src/core/direction-data.mjs");
+const { emptyDirection, emptyLedger, emptyProject } = __req("src/core/empty.mjs");
+const { buildLedger } = __req("src/core/ledger.mjs");
+const { languageOf } = __req("src/core/lexer.mjs");
+const { buildLexicon } = __req("src/lexicon/index.mjs");
+const { SAMPLES } = __req("src/playground/samples.mjs");
+const FILE_TYPES = ['index.html', 'Card.tsx', 'styles.css', 'README.md', 'app.js', 'notes.txt']
+
+// `ledger` is parsed ledger JSON, or null. `direction` is the text of a
+// direction file, or an empty string.
+function scanText(source, fileName = 'index.html', { ledger = null, direction = '' } = {}) {
+  const info = languageOf(fileName)
+  if (!info) throw new Error(`Unknown file type: ${fileName}`)
+  const config = defaultConfig()
+  const ctx = createContext({
+    abs: fileName,
+    rel: fileName,
+    source,
+    info,
+    config,
+    ledger: ledger ? buildLedger(ledger, 'fiai.evidence.json') : emptyLedger(),
+    direction: direction.trim() ? buildDirection(direction, 'fiai.direction.md') : emptyDirection(),
+    project: emptyProject(),
+    lexicon: buildLexicon(config),
+  })
+  for (const check of CHECKS) {
+    if (check.group === 'project') continue
+    const severity = resolveSeverity(check, config)
+    if (severity === 'off') continue
+    if (check.langs && !check.langs.includes(ctx.lang)) continue
+    ctx.current = check
+    ctx.severity = severity
+    check.run(ctx)
+  }
+  const findings = ctx.findings.sort(
+    (a, b) => a.line - b.line || a.col - b.col || a.check.localeCompare(b.check),
+  )
+  const counts = { error: 0, warning: 0, info: 0 }
+  for (const f of findings) counts[f.severity]++
+  return { file: fileName, findings, counts }
+}
+
+function playgroundApi() {
+  return {
+    scanText,
+    fileTypes: FILE_TYPES,
+    samples: SAMPLES,
+    checks: CHECKS.filter((c) => c.group !== 'project').map((c) => ({
+      id: c.id,
+      severity: c.severity,
+      rule: c.rule,
+      summary: c.summary,
+    })),
+  }
+}
+
+Object.assign(__exp, { FILE_TYPES, scanText, playgroundApi });
+});
+globalThis.FiaiPlayground = __req("src/browser.mjs").playgroundApi();
+})();
+
+</script>
+<script>
+(() => {
+  const api = globalThis.FiaiPlayground
+  const byId = (id) => document.getElementById(id)
+  const source = byId('source')
+  const file = byId('file')
+  const ledger = byId('ledger')
+  const direction = byId('direction')
+  const list = byId('findings')
+  const summary = byId('summary')
+
+  for (const name of api.fileTypes) {
+    const option = document.createElement('option')
+    option.value = name
+    option.textContent = name
+    file.append(option)
+  }
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  function selectLine(n) {
+    const lines = source.value.split('\n')
+    let start = 0
+    for (let i = 0; i < n - 1 && i < lines.length; i++) start += lines[i].length + 1
+    const end = start + (lines[n - 1] ? lines[n - 1].length : 0)
+    source.focus()
+    source.setSelectionRange(start, end)
+  }
+
+  function render(result) {
+    const { error, warning, info } = result.counts
+    summary.className = error ? 'bad' : warning ? 'warn' : 'good'
+    summary.textContent = result.findings.length
+      ? `${error} error(s), ${warning} warning(s), ${info} info`
+      : 'No findings'
+    const items = result.findings.map((f) => {
+      const item = el('li', `finding ${f.severity}`)
+      const head = el('div', 'head')
+      head.append(
+        el('span', `sev ${f.severity}`, f.severity),
+        el('code', 'check', f.check),
+        el('span', 'rule', f.rule),
+        el('span', 'pos', `${f.line}:${f.col}`),
+      )
+      item.append(head, el('p', 'message', f.message))
+      if (f.excerpt) item.append(el('pre', 'excerpt', `${f.line} | ${f.excerpt}`))
+      if (f.hint) item.append(el('p', 'hint', `hint: ${f.hint}`))
+      if (f.fix) item.append(el('p', 'fixable', 'fixable with "fiai fix"'))
+      item.tabIndex = 0
+      item.setAttribute('role', 'button')
+      item.setAttribute('aria-label', `Go to line ${f.line}`)
+      const go = () => selectLine(f.line)
+      item.addEventListener('click', go)
+      item.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          go()
+        }
+      })
+      return item
+    })
+    if (items.length === 0) items.push(el('li', 'empty', 'Nothing to report. Try one of the samples.'))
+    list.replaceChildren(...items)
+  }
+
+  function run() {
+    try {
+      const raw = ledger.value.trim()
+      const parsed = raw ? JSON.parse(raw) : null
+      const text = direction.value.trim()
+      const wrapped = text && !text.startsWith('---') ? `---\n${text}\n---\n` : direction.value
+      render(api.scanText(source.value, file.value, { ledger: parsed, direction: wrapped }))
+    } catch (error) {
+      summary.className = 'bad'
+      summary.textContent = error.message
+      list.replaceChildren()
+    }
+  }
+
+  function load(sample) {
+    file.value = sample.file
+    source.value = sample.source
+    run()
+  }
+
+  for (const sample of api.samples) {
+    const button = el('button', '', sample.name)
+    button.type = 'button'
+    button.addEventListener('click', () => load(sample))
+    byId('samples').append(button)
+  }
+
+  let timer = null
+  const schedule = () => {
+    clearTimeout(timer)
+    timer = setTimeout(run, 200)
+  }
+  for (const input of [source, ledger, direction]) input.addEventListener('input', schedule)
+  file.addEventListener('change', run)
+  byId('scan').addEventListener('click', run)
+  source.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') run()
+  })
+
+  load(api.samples[0])
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Generated files are in sync with the rule source
+        run: node bin/fiai.mjs build --check
+
+      - name: Tests
+        run: node --test
+
+      - name: The project follows its own rules
+        run: node bin/fiai.mjs scan bin src docs README.md
+
+      - name: The demo still has findings
+        run: |
+          out=$(node bin/fiai.mjs scan examples/slop-demo --no-baseline --quiet || true)
+          echo "$out"
+          echo "$out" | grep -q "Gate: FAIL"
+
+      - name: The new commands run
+        run: |
+          node bin/fiai.mjs explain a11y/button-no-type > /dev/null
+          node bin/fiai.mjs playground --out "$RUNNER_TEMP/playground.html"
+          test -s "$RUNNER_TEMP/playground.html"
+          node bin/fiai.mjs scan bin --cache > /dev/null
+          node bin/fiai.mjs scan bin --cache | grep -q "file(s) reused"
+          node bin/fiai.mjs cache --clear
+
+      - name: The packaged skills install and uninstall
+        run: |
+          dir=$(mktemp -d)
+          cd "$dir"
+          node "$GITHUB_WORKSPACE/bin/fiai.mjs" install --agent claude
+          test -f .claude/skills/fiai/SKILL.md
+          grep -q "fiai:start" CLAUDE.md
+          node "$GITHUB_WORKSPACE/bin/fiai.mjs" uninstall
+          test ! -e .claude/skills/fiai

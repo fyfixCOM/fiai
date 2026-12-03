@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/fyfixCOM/fiai/main/schema/fiai.lexicon-pack.schema.json",
+  "title": "fiai word pack",
+  "description": "Extra word lists for one project, named in lexicon.packs of the config. Every key is optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL of this schema, for editor completion."
+    },
+    "strong": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Words and phrases that are empty in this field; copy/buzzword reports them as warnings."
+    },
+    "soft": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Words that are often empty but not always; copy/buzzword reports them as info."
+    },
+    "cta": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Calls to action that do not say what happens."
+    },
+    "vague": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Quantifiers with no number behind them."
+    },
+    "chatbot": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Phrases that read as a chat assistant rather than a document."
+    },
+    "claims": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Claims that need an entry in the evidence ledger."
+    },
+    "names": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Sample names and companies."
+    },
+    "caps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "All-caps words that are names or acronyms, never emphasis."
+    }
+  }
+}

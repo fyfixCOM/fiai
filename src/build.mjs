@@ -1,0 +1,223 @@
+// Generates the agent-facing files from the rule source:
+//   skills/<name>/SKILL.md   one skill per concern
+//   dist/fiai.md            the whole rulebook in one file
+//   docs/rules.md            a reference table of the rules
+//   docs/checks.md           a reference table of the machine checks
+//   playground/index.html    the scanner in one self-contained page
+// Nothing here is hand-edited; edit src/rules and src/skills instead.
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { CHECKS } from './checks/index.mjs'
+import { GROUPS } from './core/config.mjs'
+import { NAME, REPO, VERSION } from './meta.mjs'
+import { renderPlayground } from './playground.mjs'
+import { RULES, STAGES, TIERS, stageOf } from './rules/index.mjs'
+import { SKILLS } from './skills/index.mjs'
+
+const PLAYBOOK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'skills', 'playbooks')
+
+export function renderRule(rule, { full = true } = {}) {
+  const tier = TIERS[rule.tier]
+  const out = [
+    `#### ${rule.id} · ${rule.title}`,
+    '',
+    `\`${tier.label}\` · ${tier.meaning} ${tier.effect}`,
+    '',
+    rule.rule,
+  ]
+  if (!full) return out.join('\n')
+  out.push('', `**Why:** ${rule.why}`, '', 'Fails:')
+  for (const f of rule.fails) out.push(`- ${f}`)
+  out.push('', 'Passes:')
+  for (const p of rule.passes) out.push(`- ${p}`)
+  const checks = CHECKS.filter((c) => c.rule === rule.id)
+  if (checks.length) out.push('', `Machine check: ${checks.map((c) => `\`${c.id}\``).join(', ')}`)
+  return out.join('\n')
+}
+
+function rulesSection(rules, full) {
+  const out = []
+  let current = null
+  for (const rule of rules) {
+    const stage = stageOf(rule)
+    if (stage !== current) {
+      current = stage
+      out.push(`### Stage ${STAGES.indexOf(stage) + 1} · ${stage.name}`, '')
+      out.push(`${stage.question} ${stage.summary}`, '')
+    }
+    out.push(renderRule(rule, { full }), '')
+  }
+  return out.join('\n').trimEnd()
+}
+
+function checksSection(groups) {
+  const list = CHECKS.filter((c) => groups.includes(c.group))
+  if (list.length === 0) return ''
+  const out = [
+    '## Machine checks',
+    '',
+    'These run in `fiai scan`. The scanner proves the mechanical rules; it does not replace judgement.',
+    '',
+    '| Check | Severity | Rule | What it catches |',
+    '|---|---|---|---|',
+  ]
+  for (const c of list) out.push(`| \`${c.id}\` | ${c.severity} | ${c.rule} | ${c.summary} |`)
+  return out.join('\n')
+}
+
+function scannerUsage() {
+  return [
+    '## Running the scanner',
+    '',
+    'When `fiai` is available in the project:',
+    '',
+    '- `npx fiai scan` scans the project and prints findings.',
+    '- `npx fiai scan src/pages` scans one folder.',
+    '- `npx fiai scan --changed` scans what changed since the last commit.',
+    '- `npx fiai fix` applies the mechanical fixes.',
+    '- `npx fiai rules F-02` explains one rule.',
+    '',
+    'A finding names the file, the line, the check, and the rule. Fix it, or suppress it on the line with a comment: `fiai-ignore check/id` or `fiai-ignore-next-line check/id`.',
+  ].join('\n')
+}
+
+function readPlaybook(skill) {
+  const file = path.join(PLAYBOOK_DIR, skill.playbook)
+  const text = fs.readFileSync(file, 'utf8').trim()
+  if (!text.includes('<!-- rules -->') || !text.includes('<!-- checks -->')) {
+    throw new Error(`${skill.playbook} must contain <!-- rules --> and <!-- checks -->`)
+  }
+  return text
+}
+
+function rulesFor(skill) {
+  return skill.scope === 'core' ? RULES : RULES.filter((r) => r.scopes.includes(skill.scope))
+}
+
+function fillPlaybook(skill, playbook) {
+  const core = skill.scope === 'core'
+  const checks = checksSection(skill.groups)
+  const tail = core ? `${checks}\n\n${scannerUsage()}` : checks
+  return playbook
+    .replace('<!-- rules -->', `## Rules\n\n${rulesSection(rulesFor(skill), core)}`)
+    .replace('<!-- checks -->', tail)
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd()
+}
+
+export function renderSkill(skill) {
+  const head = [
+    '---',
+    `name: ${skill.name}`,
+    `description: "${skill.description}"`,
+    '---',
+    '',
+    `# ${skill.name}`,
+    '',
+    `> ${skill.title}`,
+    '',
+    skill.intro,
+  ].join('\n')
+  return `${head}\n\n${fillPlaybook(skill, readPlaybook(skill))}\n`
+}
+
+export function renderRulebook() {
+  const core = SKILLS.find((s) => s.scope === 'core')
+  const body = fillPlaybook(core, readPlaybook(core)).replace('## How to use this skill', '## How to use this file')
+  const head = [
+    `# ${NAME}`,
+    '',
+    `> Rules for AI coding agents. Version ${VERSION}. ${REPO}`,
+    '',
+    'This is the whole rulebook in one file. Paste it into a chat, or add it to the instructions an agent reads. The skills in `skills/` go deeper on one concern each.',
+  ].join('\n')
+  return `${head}\n\n${body}\n`
+}
+
+export function renderRulesDoc() {
+  const out = [
+    '# Rules',
+    '',
+    'Generated by `fiai build`. Do not edit this file by hand; edit `src/rules/` and run the build.',
+    '',
+    '| Rule | Title | Tier | Stage | Scopes | Machine checks |',
+    '|---|---|---|---|---|---|',
+  ]
+  for (const rule of RULES) {
+    const stage = stageOf(rule)
+    const checks = CHECKS.filter((c) => c.rule === rule.id).map((c) => `\`${c.id}\``)
+    out.push(
+      `| ${rule.id} | ${rule.title} | ${TIERS[rule.tier].label} | ${stage.name} | ${rule.scopes.join(', ')} | ${checks.join(', ') || 'none'} |`,
+    )
+  }
+  const count = (tier) => RULES.filter((r) => r.tier === tier).length
+  out.push(
+    '',
+    `${RULES.length} rules: ${count('must')} MUST, ${count('reasoned')} REASONED, ${count('tidy')} TIDY. ${CHECKS.length} machine checks.`,
+    '',
+  )
+  return out.join('\n')
+}
+
+export function renderChecksDoc() {
+  const out = [
+    '# Machine checks',
+    '',
+    'Generated by `fiai build`. Do not edit this file by hand.',
+    '',
+    `${CHECKS.length} checks in ${GROUPS.length} groups. A check runs on the file types listed under Languages; \`clike\` covers JavaScript, TypeScript, and JSX, and \`hash\` covers Python, Ruby, shell, and YAML.`,
+    '',
+  ]
+  for (const group of GROUPS) {
+    const list = CHECKS.filter((c) => c.group === group)
+    if (list.length === 0) continue
+    out.push(`## ${group}`, '', '| Check | Severity | Rule | Languages | What it catches |', '|---|---|---|---|---|')
+    for (const c of list) {
+      out.push(`| \`${c.id}\` | ${c.severity} | ${c.rule} | ${(c.langs || ['project']).join(', ')} | ${c.summary} |`)
+    }
+    out.push('')
+  }
+  return out.join('\n')
+}
+
+// Every generated file, keyed by its path relative to the project root.
+export function buildAll() {
+  const files = new Map()
+  for (const skill of SKILLS) files.set(`skills/${skill.name}/SKILL.md`, renderSkill(skill))
+  files.set('skills/fiai/VERSION', `${VERSION}\n`)
+  files.set('dist/fiai.md', renderRulebook())
+  files.set('docs/rules.md', renderRulesDoc())
+  files.set('docs/checks.md', renderChecksDoc())
+  files.set('playground/index.html', renderPlayground())
+  return files
+}
+
+export function writeBuild(root) {
+  const written = []
+  for (const [rel, content] of buildAll()) {
+    const abs = path.join(root, rel)
+    fs.mkdirSync(path.dirname(abs), { recursive: true })
+    fs.writeFileSync(abs, content)
+    written.push(rel)
+  }
+  return written
+}
+
+// Compares the generated files with what is on disk. An empty result means
+// the repository is in sync with the rule source.
+export function checkBuild(root) {
+  const changed = []
+  for (const [rel, content] of buildAll()) {
+    const abs = path.join(root, rel)
+    if (!fs.existsSync(abs) || fs.readFileSync(abs, 'utf8') !== content) changed.push(rel)
+  }
+  return changed
+}
+
+export function packageRoot() {
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+}
+
+export { NAME }
