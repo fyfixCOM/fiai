@@ -6,6 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/@fyfix/fiai.svg)](https://www.npmjs.com/package/@fyfix/fiai)
 [![CI](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml/badge.svg)](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml)
+[![Playground](https://img.shields.io/badge/playground-live-brightgreen.svg)](https://fyfixcom.github.io/fiai/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20.12-brightgreen.svg)](package.json)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](package.json)
