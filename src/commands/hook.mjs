@@ -11,7 +11,7 @@ const HOOK_BODY = [
   'if command -v fiai >/dev/null 2>&1; then',
   '  fiai scan --staged --severity error',
   'else',
-  `  npx --yes ${NAME} scan --staged --severity error`,
+  '  npx --yes @fyfix/fiai scan --staged --severity error',
   'fi',
   'status=$?',
   'if [ $status -ne 0 ]; then',

@@ -4,7 +4,7 @@
 
 **Rules and a scanner that keep AI coding agents from shipping generic UI, copy, and code.**
 
-[![npm](https://img.shields.io/npm/v/fiai.svg)](https://www.npmjs.com/package/fiai)
+[![npm](https://img.shields.io/npm/v/@fyfix/fiai.svg)](https://www.npmjs.com/package/@fyfix/fiai)
 [![CI](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml/badge.svg)](https://github.com/fyfixCOM/fiai/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20.12-brightgreen.svg)](package.json)
@@ -28,16 +28,16 @@ fiai is a filter, not a style guide. It prescribes no colours, fonts, or layouts
 fiai needs Node 20.12 or newer and has no runtime dependencies.
 
 ```sh
-npm install -g fiai   # the CLI, on your PATH as `fiai`
-npx fiai <command>    # or run one command with nothing installed
+npm install -g @fyfix/fiai   # the CLI, on your PATH as `fiai`
+npx @fyfix/fiai <command>    # or run one command with nothing installed
 ```
 
 ## Quick start
 
 ```sh
-npx fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
-npx fiai install   # copy the skills into your agent's folder
-npx fiai scan      # check the project before you hand work over
+npx @fyfix/fiai init      # fiai.config.json, fiai.direction.md, fiai.evidence.json
+npx @fyfix/fiai install   # copy the skills into your agent's folder
+npx @fyfix/fiai scan      # check the project before you hand work over
 ```
 
 `init` writes a starter direction file. Fill it in: it is where your product's point of view comes from. `install` detects the agents in the project and writes a short pointer into the instruction file each one already reads.

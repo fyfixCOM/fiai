@@ -114,7 +114,7 @@ test('the shipped JSON files agree with the code', () => {
   const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'))
 
   const pkg = readJson('package.json')
-  assert.equal(pkg.name, NAME)
+  assert.equal(pkg.name, `@fyfix/${NAME}`)
   assert.equal(pkg.version, VERSION)
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.bin.fiai, 'bin/fiai.mjs')

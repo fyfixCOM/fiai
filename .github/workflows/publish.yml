@@ -1,8 +1,8 @@
 name: Publish
 
 on:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -19,11 +19,6 @@ jobs:
           node-version: 20
           registry-url: https://registry.npmjs.org
 
-      - name: Who is publishing
-        run: npm whoami
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
       - name: The project passes its own checks
         run: npm run check
 
@@ -32,11 +27,11 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if npm view "fiai@$version" version > /dev/null 2>&1; then
-            echo "fiai@$version is already published; nothing to do."
+          if npm view "@fyfix/fiai@$version" version > /dev/null 2>&1; then
+            echo "@fyfix/fiai@$version is already published; nothing to do."
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
-            echo "fiai@$version is not on npm yet."
+            echo "@fyfix/fiai@$version is not on npm yet."
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
