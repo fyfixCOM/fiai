@@ -1,6 +1,6 @@
 {
   "name": "@fyfix/fiai",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "fiai: rules and a scanner that keep AI coding agents from shipping generic UI, copy, and code.",
   "type": "module",
   "license": "MIT",
