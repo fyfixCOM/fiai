@@ -206,6 +206,21 @@ export async function run({ flags, cwd }) {
     if (!dryRun) writePointer(path.join(root, entry), pointerBlock([...entries.values()]))
     out(`${dryRun ? 'would write' : 'wrote'} the pointer in ${entry}\n`)
   }
+  if (flags.mcp) {
+    const mcpPath = path.join(root, '.mcp.json')
+    let config = {}
+    if (fs.existsSync(mcpPath)) {
+      try {
+        config = JSON.parse(fs.readFileSync(mcpPath, 'utf8')) || {}
+      } catch {
+        throw new Error('.mcp.json exists but is not valid JSON.')
+      }
+    }
+    config.mcpServers = config.mcpServers || {}
+    config.mcpServers.fiai = { command: 'npx', args: ['--yes', '@fyfix/fiai', 'mcp'] }
+    if (!dryRun) fs.writeFileSync(mcpPath, `${JSON.stringify(config, null, 2)}\n`)
+    out(`${dryRun ? 'would write' : 'wrote'} MCP server entry to .mcp.json\n`)
+  }
   if (location === 'global') out('A global install has no project pointer; agents load the skills from their user folder.\n')
   out(dryRun ? '\nDry run: nothing was written.\n' : '\nStart a new agent session so it loads the skills.\n')
   return 0

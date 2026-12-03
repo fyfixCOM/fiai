@@ -156,6 +156,7 @@ Verdict options
 Install options
   --agent <id>    Agent to install for; repeatable. "all" for every agent.
   --skill <name>  Skill to install; repeatable. Default: every skill.
+  --mcp           Write the @fyfix/fiai MCP server entry to .mcp.json.
   --global        Install into the home directory
   --dir <path>    Install into this folder instead of an agent's
   --dry-run       Show what would happen

@@ -200,6 +200,20 @@ test('install falls back to the shared folder when no agent is detected', async 
   assert.match(read(root, 'AGENTS.md'), /fiai:start/)
 })
 
+test('install --mcp writes and merges .mcp.json', async () => {
+  const root = tmpDir()
+  write(root, '.mcp.json', JSON.stringify({ mcpServers: { other: { command: 'node' } } }))
+  const dry = await cli(['install', '--mcp', '--dry-run'], root)
+  assert.equal(dry.code, 0)
+  assert.equal(JSON.parse(read(root, '.mcp.json')).mcpServers.fiai, undefined)
+
+  const result = await cli(['install', '--mcp'], root)
+  assert.equal(result.code, 0)
+  const mcp = JSON.parse(read(root, '.mcp.json'))
+  assert.deepEqual(mcp.mcpServers.other, { command: 'node' })
+  assert.deepEqual(mcp.mcpServers.fiai, { command: 'npx', args: ['--yes', '@fyfix/fiai', 'mcp'] })
+})
+
 test('install accepts an agent, a skill, a folder, and a dry run', async () => {
   const root = tmpDir()
   const picked = await cli(['install', '--agent', 'claude', '--skill', 'fiai-copy'], root)
