@@ -1,6 +1,6 @@
 # fiai
 
-> Rules for AI coding agents. Version 1.2.0. https://github.com/fyfixCOM/fiai
+> Rules for AI coding agents. Version 1.2.1. https://github.com/fyfixCOM/fiai
 
 This is the whole rulebook in one file. Paste it into a chat, or add it to the instructions an agent reads. The skills in `skills/` go deeper on one concern each.
 
