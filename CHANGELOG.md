@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.3.1 - 2026-12-03
+
+### Added
+
+- Support for 4 more coding agents in `fiai install`: Kiro, Windsurf, Roo Code, and Trae (21 agents total).
+- Example custom check in `examples/custom-checks/no-todo-banner.mjs`.
+- Live Playground badge in `README.md`.
+
 ## 1.3.0 - 2026-12-03
 
 ### Added
