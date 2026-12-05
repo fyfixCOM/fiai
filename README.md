@@ -20,7 +20,7 @@ An agent asked for a landing page will give you the same page every time: a blue
 - **40 rules** in four stages, written for agents to read.
 - **8 skills** that an agent loads on demand, one per concern.
 - **56 machine checks** that prove the mechanical rules on your files.
-- **17 coding agents** supported by the installer.
+- **21 coding agents** supported by the installer.
 
 fiai is a filter, not a style guide. It prescribes no colours, fonts, or layouts. It rejects technique without a reason, and it rejects results that are clean but lifeless.
 
@@ -171,7 +171,7 @@ It reads HTML, Vue, Svelte, JSX and TSX, CSS and its preprocessors, JavaScript, 
 
 ## Agents
 
-`fiai install` supports Claude Code, Codex, Cursor, Cline, OpenCode, Gemini CLI, GitHub Copilot, Amp, Qwen Code, Kimi Code, Kilo Code, Hermes, Pi, Qoder, Antigravity, Muse Code, and DeepSeek Harness. Any other agent works with `fiai install --dir <folder>`. See [docs/agents.md](docs/agents.md).
+`fiai install` supports Claude Code, Codex, Cursor, Cline, OpenCode, Gemini CLI, GitHub Copilot, Amp, Qwen Code, Kimi Code, Kilo Code, Hermes, Pi, Qoder, Antigravity, Muse Code, DeepSeek Harness, Kiro, Windsurf, Roo Code, and Trae. Any other agent works with `fiai install --dir <folder>`. See [docs/agents.md](docs/agents.md).
 
 ## Configuration
 

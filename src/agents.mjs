@@ -27,6 +27,10 @@ export const AGENTS = [
   { id: 'antigravity', label: 'Antigravity', dir: '.agents/skills', globalDir: '.gemini/config/skills', entry: 'AGENTS.md' },
   { id: 'muse', label: 'Muse Code', dir: '.agents/skills', entry: 'AGENTS.md', readsAlso: ['.codex/skills', '.claude/skills'] },
   { id: 'deepseek', label: 'DeepSeek Harness', dir: '.agents/skills', entry: 'AGENTS.md' },
+  { id: 'kiro', label: 'Kiro', dir: '.kiro/skills', entry: 'AGENTS.md', readsAlso: ['.agents/skills'] },
+  { id: 'windsurf', label: 'Windsurf', dir: '.windsurf/skills', entry: 'AGENTS.md', readsAlso: ['.agents/skills'] },
+  { id: 'roo', label: 'Roo Code', dir: '.roo/skills', entry: 'AGENTS.md', readsAlso: ['.agents/skills'] },
+  { id: 'trae', label: 'Trae', dir: '.trae/skills', entry: 'AGENTS.md', readsAlso: ['.agents/skills'] },
 ]
 
 export const AGENT_IDS = AGENTS.map((a) => a.id)
